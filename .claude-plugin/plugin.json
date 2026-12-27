@@ -1,0 +1,15 @@
+{
+  "name": "i11ush-shorts-plugin",
+  "version": "1.0.0",
+  "description": "AI-agent plugin for generating vertical 9:16 Shorts/Reels in the style of @i11ush (Новости, ИИ, Приколы): topic research, ironic scriptwriting, word-by-word bold subtitles, context-grounded memes/footage, split-screen blur layout, and FFmpeg / GitHub Actions rendering.",
+  "author": {
+    "name": "Generated for @i11ush style workflow"
+  },
+  "keywords": ["youtube-shorts", "reels", "ffmpeg", "subtitles", "memes", "ai-agent", "github-actions"],
+  "commands": [
+    "./commands/make-short.md"
+  ],
+  "skills": [
+    "./SKILL.md"
+  ]
+}

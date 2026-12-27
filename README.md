@@ -1,0 +1,39 @@
+# i11ush-shorts-plugin
+
+Плагин/скилл для ИИ-агентов (Claude Code, Gemini CLI, Cursor, Codex, OpenCode) и Python CLI для сборки вертикальных роликов **9:16 (1080×1920)** в стиле YouTube-канала **`@i11ush` (`i11ushenka`)**.
+
+## Что внутри
+- `SKILL.md` — протокол для ИИ-агента (опрос категории `Новости` / `ИИ` / `Приколы`, поиск фактов, сценарий в стиле канала, пословные тайминги, строгий подбор реальных фото/мемов без абстрактного стокового мусора).
+- `.claude-plugin/plugin.json` и `commands/make-short.md` — подключение плагина и слэш-команда `/make-short`.
+- `config/style_i11ush.json` — точные токены стиля из разбора 5 видео канала (split-screen 55%/45% с блюром, жирные белые субтитры с толстой чёрной обводкой, пословный pop-in, тайминги 1.8–3.8 с, словарь эмоций/мемов, чёрный список абстрактных стоков).
+- `src/align.py` — пословное выравнивание (`faster-whisper` / `openai-whisper`, либо встроенный взвешенный fallback по длине слова и паузам) + генератор `.ass` субтитров.
+- `src/planner.py` — семантическая нарезка на кадры (`literal_photo`, `meme_reaction`, `screenshot_ui`, `prompt_mockup`, `stock_footage`).
+- `src/media_fetcher.py` — загрузка реальных фото (Wikimedia Commons API), реакционных мемов (Imgflip API), опциональных футажей (Pexels при `PEXELS_API_KEY`) и генерация UI-карточек уведомлений/промптов (Pillow).
+- `src/render.py` — FFmpeg-рендер (split-screen 55/45 с `gblur=sigma=32`, Ken Burns zoom, вшитые `.ass` субтитры) с **автоматическим фолбэком на GitHub Actions**, если FFmpeg не установлен.
+- `.github/workflows/render-short.yml` — готовый workflow для облачного рендера MP4 в GitHub Actions и загрузки артефакта.
+
+## Быстрый старт
+
+```bash
+pip install -r requirements.txt
+# Для точных пословных таймингов по реальной озвучке (опционально):
+pip install faster-whisper
+
+# 1. Инициализация (спросит: Новости, ИИ или Приколы)
+python3 -m src.cli init --workspace workspace
+
+# 2. Разбивка сценария и озвучки на пословные тайминги и субтитры
+python3 -m src.cli align --script workspace/script.txt --audio workspace/voiceover.mp3 --out workspace/words.json --ass workspace/subtitles.ass
+
+# 3. План кадров project.json (реальные фото + мемы + UI-карточки)
+python3 -m src.cli plan --words workspace/words.json --category "ИИ" --out workspace/project.json
+
+# 4. Загрузка медиа и генерация UI-карточек
+python3 -m src.cli fetch --project workspace/project.json --assets workspace/assets
+
+# 5. Рендер (локально FFmpeg, либо авто-пакет для GitHub Actions)
+python3 -m src.cli render --project workspace/project.json --ass workspace/subtitles.ass --audio workspace/voiceover.mp3 --out workspace/final_short.mp4
+```
+
+## Облачный рендер через GitHub Actions
+Если FFmpeg недоступен (или указан флаг `--cloud`), команда `render` автоматически соберёт `gh-render-bundle/` и вызовет `gh workflow run render-short.yml` (либо выведет инструкцию для ручного запуска во вкладке **Actions**). Готовый `final_short.mp4` появится в **Artifacts**.

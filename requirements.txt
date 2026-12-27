@@ -1,0 +1,5 @@
+Pillow>=10.0.0
+requests>=2.31.0
+# Optional for true audio-level forced alignment (auto-fallback works without it):
+# faster-whisper>=1.0.0
+# openai-whisper>=20231117

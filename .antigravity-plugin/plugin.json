@@ -1,0 +1,17 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "i11ush-shorts-plugin",
+  "displayName": "i11ush Shorts Plugin",
+  "version": "1.0.0",
+  "description": "AI-агент для генерации вертикальных роликов 9:16 (Shorts/Reels) в стиле @i11ush: опрос категории, поиск фактов, ироничный сценарий, пословные субтитры Impact.ttf, подбор реальных фото/мемов с vision-проверкой и рендер через FFmpeg / GitHub Actions.",
+  "author": { "name": "Bekzat" },
+  "homepage": "https://github.com/b3k7io-dev/i11ush-shorts-plugin",
+  "repository": "https://github.com/b3k7io-dev/i11ush-shorts-plugin",
+  "license": "MIT",
+  "keywords": ["youtube-shorts", "reels", "ffmpeg", "subtitles", "memes", "ai-agent", "github-actions"],
+  "suggestedPrompts": [
+    "Сделай вертикальный ролик 9:16 в стиле @i11ush по категории Новости",
+    "Сгенерируй Shorts про ИИ с пословными субтитрами и мем-сбалансом 20–40%",
+    "Собри ролик Приколы через GitHub Actions и FFmpeg"
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "name": "i11ush-shorts-plugin",
+  "version": "1.0.0",
+  "description": "AI-агент плагин для генерации вертикальных роликов 9:16 (Shorts/Reels) в стиле @i11ush: опрос категории, поиск фактов, ироничный сценарий, пословные субтитры Impact.ttf, подбор реальных фото/мемов с vision-проверкой и рендер через FFmpeg / GitHub Actions.",
+  "author": "Bekzat",
+  "skills": ["skills/i11ush-shorts"],
+  "agents": ["claude-code", "codex", "antigravity", "androidharness"],
+  "commands": ["./commands/make-short.md"],
+  "entry": "./src/cli.py",
+  "keywords": ["youtube-shorts", "reels", "ffmpeg", "subtitles", "memes", "ai-agent", "github-actions"]
+}

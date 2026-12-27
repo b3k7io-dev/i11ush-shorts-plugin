@@ -1,0 +1,13 @@
+.env
+.env.local
+__pycache__/
+*.pyc
+*.pyo
+*.mp4
+*.mp3
+*.wav
+*.ass
+workspace/
+*.DS_Store
+.idea/
+.vscode/

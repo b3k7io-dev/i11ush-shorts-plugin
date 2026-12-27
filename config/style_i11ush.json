@@ -1,0 +1,113 @@
+{
+  "profile_name": "i11ush_shorts_v3_6",
+  "reference_channel": "https://www.youtube.com/@i11ush",
+  "agent_requirements": {
+    "require_vision": true,
+    "require_pre_render_photo_audit": true,
+    "require_post_render_qa": true,
+    "no_vision_message": "Этот плагин требует ИИ-агента с поддержкой зрения (vision), чтобы проверять скачанные фото и контрольные кадры готового видео. Текущая модель не видит изображения — переключитесь на vision-агента."
+  },
+  "canvas": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "split_top_ratio": 0.55,
+    "bottom_blur_sigma": 22,
+    "bottom_brightness": -0.05,
+    "bottom_saturation": 1.12,
+    "ken_burns_zoom_end": 1.08,
+    "background_hex": "#101218"
+  },
+  "subtitles": {
+    "mode": "word_by_word",
+    "animation_mode": "none",
+    "force_lowercase": true,
+    "font_name": "Impact",
+    "font_file": "fonts/Impact.ttf",
+    "font_fallbacks": ["Impact", "Anton", "Oswald Bold", "Liberation Sans Narrow"],
+    "font_size": 168,
+    "primary_color_ass": "&H00FFFFFF",
+    "outline_color_ass": "&H00000000",
+    "outline_width": 16,
+    "soft_shadow": {
+      "enabled": true,
+      "offset_x": 0,
+      "offset_y": 10,
+      "blur": 10,
+      "alpha_hex": "68",
+      "extra_outline": 18
+    },
+    "shadow_depth": 0,
+    "bold": 0,
+    "spacing": -2,
+    "alignment": 5,
+    "position_x_ratio": 0.50,
+    "position_y_ratio": 0.57,
+    "pop_scale_start": 100,
+    "pop_duration_ms": 0
+  },
+  "transcription": {
+    "provider_order": ["groq", "faster_whisper", "openai_whisper", "proportional_fallback"],
+    "groq_model": "whisper-large-v3-turbo",
+    "groq_api_url": "https://api.groq.com/openai/v1/audio/transcriptions",
+    "language": "ru"
+  },
+  "watermark": {
+    "enabled": false,
+    "text": "",
+    "font_size": 44,
+    "opacity": 0.45,
+    "position_y_ratio": 0.80
+  },
+  "pacing": {
+    "min_shot_sec": 1.4,
+    "target_shot_sec": 2.2,
+    "max_shot_sec": 2.8,
+    "allow_consecutive_duplicate_media": false,
+    "preserve_full_audio": true,
+    "meme_ratio_min": 0.20,
+    "meme_ratio_target": 0.30,
+    "meme_ratio_max": 0.40,
+    "max_consecutive_memes": 2,
+    "categories": {
+      "Новости": {
+        "hook_style": "Вчера пользователи [объекта] немного напряглись...",
+        "preferred_kinds": ["screenshot_ui", "literal_photo", "meme_reaction", "stock_footage"],
+        "meme_ratio": 0.25
+      },
+      "ИИ": {
+        "hook_style": "Недавно нейросети научились [абсурд/угроза] — и вот что пошло не так...",
+        "preferred_kinds": ["prompt_mockup", "screenshot_ui", "literal_photo", "meme_reaction"],
+        "meme_ratio": 0.30
+      },
+      "Приколы": {
+        "hook_style": "Иногда у [субъекта] формируются весьма странные привычки...",
+        "preferred_kinds": ["stock_footage", "literal_photo", "meme_reaction"],
+        "meme_ratio": 0.35
+      }
+    }
+  },
+  "relevance_guard": {
+    "require_real_web_media": true,
+    "allow_text_slides": false,
+    "banned_stock_domains": [
+      "shutterstock.", "gettyimages.", "istockphoto.", "alamy.", "dreamstime.",
+      "123rf.", "depositphotos.", "vecteezy.", "pexels.", "pixabay.", "unsplash.",
+      "pond5.", "storyblocks.", "videoblocks.", "envato.", "freepik.", "stock.adobe."
+    ],
+    "blacklist_terms": [
+      "abstract background", "wallpaper", "vector pattern", "gradient background",
+      "blue glowing brain", "cyber matrix", "futuristic hud", "blank template"
+    ],
+    "meme_library_keywords": {
+      "shock": ["Ratatouille Chef Reading Letter", "Surprised Pikachu", "Shocked Black Guy"],
+      "suspicion": ["The Rock Eyebrow Raise", "Futurama Fry", "Suspicious Dog"],
+      "sarcasm": ["Condescending Wonka", "Drakeposting", "This Is Fine"],
+      "greed_consume": ["Patrick Star Eating Burgers", "Cookie Monster Eating"],
+      "writing_peak": ["Blackbeard Writing Fire", "Spongebob Writing Essay"],
+      "choice": ["Distracted Boyfriend", "Two Buttons", "Expanding Brain"],
+      "realization": ["Leonardo DiCaprio Pointing", "Math Lady Confused", "Roll Safe Think About It"],
+      "panic": ["Sweating Jordan Peele", "Panik Kalm Panik", "Elmo Fire"]
+    }
+  }
+}
