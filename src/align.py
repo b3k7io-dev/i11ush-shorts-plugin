@@ -292,15 +292,37 @@ Style: Watermark,{font_name},{wm_size},{wm_color},{wm_color},&HAA000000,&H000000
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
     lines: List[str] = [header.strip()]
+    continuous = bool(sub.get("continuous_subtitles", True))
 
+    # Pre-filter valid words and compute gapless centisecond timings so text NEVER blinks out
+    cleaned_words: List[Tuple[str, int, int]] = []
     for item in words:
         raw_word = str(item["word"]).strip()
         if not raw_word:
             continue
         if force_lower:
             raw_word = raw_word.lower()
-        start = _fmt_ass_time(float(item["start"]))
-        end = _fmt_ass_time(max(float(item["start"]) + 0.08, float(item["end"])))
+        s_cs = max(0, int(round(float(item["start"]) * 100)))
+        e_cs = max(s_cs + 8, int(round(float(item["end"]) * 100)))
+        cleaned_words.append((raw_word, s_cs, e_cs))
+
+    if continuous and cleaned_words:
+        bridged: List[Tuple[str, int, int]] = []
+        for idx, (rw, s_cs, e_cs) in enumerate(cleaned_words):
+            if idx == 0:
+                s_cs = 0  # show first word immediately from frame 0
+            if idx < len(cleaned_words) - 1:
+                next_s_cs = cleaned_words[idx + 1][1]
+                # Guarantee zero gap and strictly positive duration
+                e_cs = max(s_cs + 1, next_s_cs)
+                # Keep next word's start aligned exactly with this word's end
+                cleaned_words[idx + 1] = (cleaned_words[idx + 1][0], e_cs, max(e_cs + 8, cleaned_words[idx + 1][2]))
+            bridged.append((rw, s_cs, e_cs))
+        cleaned_words = bridged
+
+    for raw_word, s_cs, e_cs in cleaned_words:
+        start = _fmt_ass_time(s_cs / 100.0)
+        end = _fmt_ass_time(e_cs / 100.0)
         text = _escape_ass(raw_word)
 
         if ss_enabled:

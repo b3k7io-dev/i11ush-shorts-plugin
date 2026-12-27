@@ -109,7 +109,7 @@ def plan_shots_from_words(
     topic: str = "",
     style_cfg: Optional[Dict] = None,
 ) -> Dict:
-    """Group word timings into 1.8–3.8s visual beats and assign grounded shot queries."""
+    """Group word timings into 0.9–2.0s visual beats (matching @i11ush fast cut rhythm) and assign grounded shot queries."""
     cfg = style_cfg or load_style()
     pacing = cfg["pacing"]
     min_s = float(pacing["min_shot_sec"])
@@ -170,7 +170,7 @@ def plan_shots_from_words(
             flush_bucket()
 
     # Merge tiny trailing shot if < 1.1s
-    if len(shots) >= 2 and shots[-1]["duration"] < 1.1:
+    if len(shots) >= 2 and shots[-1]["duration"] < 0.75:
         prev = shots[-2]
         last = shots.pop()
         prev["end"] = last["end"]
