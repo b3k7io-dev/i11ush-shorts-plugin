@@ -1,11 +1,11 @@
 {
   "name": "i11ush-shorts-plugin",
-  "version": "1.0.0",
-  "description": "AI-agent plugin for generating vertical 9:16 Shorts/Reels in the style of @i11ush (Новости, ИИ, Приколы): topic research, ironic scriptwriting, word-by-word bold subtitles, context-grounded memes/footage, split-screen blur layout, and FFmpeg / GitHub Actions rendering.",
+  "version": "1.0.1",
+  "description": "AI-agent plugin for generating vertical 9:16 Shorts/Reels in the style of @i11ush (Новости, ИИ, Приколы). Vision agents inspect every asset and QA contact sheet; text-only agents automatically fall back to built-in browser at https://www.google.com/ai with a fixed script-and-timings URL-list prompt (license-agnostic, stock-free).",
   "author": {
     "name": "Generated for @i11ush style workflow"
   },
-  "keywords": ["youtube-shorts", "reels", "ffmpeg", "subtitles", "memes", "ai-agent", "github-actions"],
+  "keywords": ["youtube-shorts", "reels", "ffmpeg", "subtitles", "memes", "ai-agent", "google-ai-mode", "github-actions"],
   "commands": [
     "./commands/make-short.md"
   ],

@@ -1,4 +1,4 @@
-"""CLI entrypoint for i11ush-shorts-plugin (v3.5)."""
+"""CLI entrypoint for i11ush-shorts-plugin (v1.0.1)."""
 from __future__ import annotations
 
 import argparse
@@ -8,14 +8,21 @@ from typing import Optional
 
 from .align import align_script_to_audio, generate_ass_subtitles, load_style
 from .media_fetcher import fetch_assets_for_project
+from .no_vision_fallback import (
+    GOOGLE_AI_MODE_URL,
+    apply_urls_to_project,
+    build_google_ai_prompt,
+    parse_url_list,
+)
 from .planner import plan_shots_from_words, save_project
 from .qa import inspect_video
 from .render import render_project
 
 
 def cmd_init(args: argparse.Namespace) -> None:
-    print("\n=== i11ush Shorts Generator (v3.5) ===")
-    print("ВАЖНО: плагин предназначен для ИИ-агентов с поддержкой зрения (vision).")
+    print("\n=== i11ush Shorts Generator (v1.0.1) ===")
+    print("Если агент поддерживает зрение (vision) — работает полная проверка кадров.")
+    print(f"Если НЕ поддерживает (text-only) — обязательный фолбэк через браузер: {GOOGLE_AI_MODE_URL}")
     category = args.category
     if not category:
         print("О чём видео? Выбери категорию:")
@@ -32,11 +39,12 @@ def cmd_init(args: argparse.Namespace) -> None:
     meta = {
         "category": category,
         "topic": topic,
-        "require_vision": True,
+        "has_vision": not args.no_vision,
+        "no_vision_fallback_url": GOOGLE_AI_MODE_URL,
         "status": "initialized",
     }
     (ws / "session.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"Сессия создана: {ws / 'session.json'} (категория: {category})")
+    print(f"Сессия создана: {ws / 'session.json'} (категория: {category}, vision: {not args.no_vision})")
 
 
 def cmd_align(args: argparse.Namespace) -> None:
@@ -64,6 +72,68 @@ def cmd_plan(args: argparse.Namespace) -> None:
     project = plan_shots_from_words(words, category=args.category, topic=args.topic or "")
     out_path = save_project(project, Path(args.out))
     print(f"OK: {project['shot_count']} кадров (мемов: {project['meme_count']}) -> {out_path}")
+
+
+def cmd_ai_mode_prompt(args: argparse.Namespace) -> None:
+    project = None
+    if args.project:
+        project = json.loads(Path(args.project).read_text(encoding="utf-8"))
+    topic = args.topic or (project or {}).get("topic") or "актуальная тема"
+    count = args.count
+    if count is None:
+        count = len((project or {}).get("shots", [])) or 10
+
+    script_text = Path(args.script).read_text(encoding="utf-8") if args.script else None
+    prompt_text = build_google_ai_prompt(
+        topic=topic,
+        count=count,
+        project=project,
+        script_text=script_text,
+        with_timings=not args.no_timings,
+    )
+    if args.out:
+        out_path = Path(args.out)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text(prompt_text, encoding="utf-8")
+        print(f"OK: промпт для {GOOGLE_AI_MODE_URL} сохранён -> {out_path}")
+    print(prompt_text)
+
+
+def cmd_import_urls(args: argparse.Namespace) -> None:
+    if args.urls_file:
+        raw_text = Path(args.urls_file).read_text(encoding="utf-8")
+    elif args.urls:
+        raw_text = "\n".join(args.urls)
+    else:
+        raise SystemExit("Укажи --urls-file или --urls")
+
+    accepted, rejected = parse_url_list(raw_text)
+    if rejected:
+        print(f"Отфильтрованы запрещённые стоковые домены ({len(rejected)}):")
+        for u in rejected:
+            print(f"  - {u}")
+
+    if not accepted:
+        raise SystemExit("Не найдено ни одной допустимой ссылки (не стоковой).")
+
+    proj_path = Path(args.project)
+    project = json.loads(proj_path.read_text(encoding="utf-8"))
+    updated = apply_urls_to_project(
+        project=project,
+        urls=accepted,
+        assets_dir=Path(args.assets),
+        timeout=args.timeout,
+        dry_run=args.dry_run,
+    )
+    save_project(updated, proj_path)
+
+    report = updated.get("ai_mode_import_report", [])
+    ok_count = sum(1 for r in report if r["status"] in ("downloaded", "bound_dry_run"))
+    fail_count = sum(1 for r in report if r["status"] == "download_failed")
+    print(
+        f"OK: принято ссылок {len(accepted)}, привязано/скачано {ok_count}/{len(updated.get('shots', []))}"
+        f" (ошибок загрузки: {fail_count}) -> {proj_path}"
+    )
 
 
 def cmd_fetch(args: argparse.Namespace) -> None:
@@ -104,6 +174,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_init.add_argument("--category", choices=["Новости", "ИИ", "Приколы"], default=None)
     p_init.add_argument("--topic", default=None)
     p_init.add_argument("--workspace", default="workspace")
+    p_init.add_argument("--no-vision", action="store_true", help="Enable google.com/ai browser fallback mode")
     p_init.set_defaults(func=cmd_init)
 
     p_align = sub.add_parser("align", help="Align script & voiceover via Groq Whisper API / Whisper / fallback")
@@ -124,6 +195,30 @@ def build_parser() -> argparse.ArgumentParser:
     p_plan.add_argument("--topic", default="")
     p_plan.add_argument("--out", default="workspace/project.json")
     p_plan.set_defaults(func=cmd_plan)
+
+    p_prompt = sub.add_parser(
+        "ai-mode-prompt",
+        help="Generate fixed prompt for built-in browser at https://www.google.com/ai (no-vision fallback)",
+    )
+    p_prompt.add_argument("--topic", default=None, help="Topic X for the photo search")
+    p_prompt.add_argument("--count", type=int, default=None, help="Exact number N of photos")
+    p_prompt.add_argument("--project", default=None, help="Optional project.json to match shot count/timings")
+    p_prompt.add_argument("--script", default=None, help="Path to script.txt to embed in the prompt for context")
+    p_prompt.add_argument("--no-timings", action="store_true", help="Omit per-shot timings (default: include script & timings)")
+    p_prompt.add_argument("--out", default=None, help="Optional path to save prompt text")
+    p_prompt.set_defaults(func=cmd_ai_mode_prompt)
+
+    p_import = sub.add_parser(
+        "import-urls",
+        help="Parse URL-only list from google.com/ai, filter stock domains, download & attach to project.json",
+    )
+    p_import.add_argument("--project", required=True)
+    p_import.add_argument("--urls-file", default=None, help="Text file with numbered URL list from google.com/ai")
+    p_import.add_argument("--urls", nargs="*", default=None, help="Direct URLs list")
+    p_import.add_argument("--assets", default="workspace/assets")
+    p_import.add_argument("--timeout", type=int, default=15)
+    p_import.add_argument("--dry-run", action="store_true", help="Only parse/bind URLs without downloading")
+    p_import.set_defaults(func=cmd_import_urls)
 
     p_fetch = sub.add_parser("fetch", help="Fetch real web photos, memes, and YouTube clips (no stock sites)")
     p_fetch.add_argument("--project", required=True)

@@ -37,3 +37,17 @@ python3 -m src.cli render --project workspace/project.json --ass workspace/subti
 
 ## Облачный рендер через GitHub Actions
 Если FFmpeg недоступен (или указан флаг `--cloud`), команда `render` автоматически соберёт `gh-render-bundle/` и вызовет `gh workflow run render-short.yml` (либо выведет инструкцию для ручного запуска во вкладке **Actions**). Готовый `final_short.mp4` появится в **Artifacts**.
+
+## Интегрированные модули из `azamat-video-studio` (v4.0)
+- `tools/cut_clip.py` — нарезка реальных видео-планов с YouTube по сценам (`--scenes`, `--search`).
+- `tools/media_from_page.py` — извлечение фото/видео прямо со страницы новости/статьи.
+- `tools/fx.py` — эффекты для FFmpeg (`!bw`, `!focus=x,y`, `!whip`, `!zoom`, `!flash`).
+- `tools/make_subs.py` — экспорт мультиязычных `.srt` дорожек по пословным таймингам.
+- `assets/memes/INDEX.tsv` и `assets/meme_clips/INDEX.tsv` — структура локальной переиспользуемой библиотеки мемов.
+
+## v1.0.1 — Фолбэк для агентов БЕЗ зрения (`https://www.google.com/ai`)
+Если ИИ-агент не поддерживает vision (text-only), он не останавливает работу, а обязательно:
+1. Генерирует фиксированный промпт (`python3 -m src.cli ai-mode-prompt --project workspace/project.json --script workspace/script.txt` (режим по сценарию и таймингам включён по умолчанию)).
+2. Открывает встроенный браузер по ссылке `https://www.google.com/ai` (Google AI Mode) и отправляет этот промпт.
+3. Сохраняет полученный список прямых ссылок (без текста, лицензия не важна, стоковые сайты запрещены) в `workspace/google_ai_urls.txt`.
+4. Импортирует и скачивает фото в проект командой `python3 -m src.cli import-urls --project workspace/project.json --urls-file workspace/google_ai_urls.txt --assets workspace/assets`.

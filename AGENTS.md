@@ -9,6 +9,12 @@
 - Подбирает реальные фото/мемы/скриншоты с **vision-проверкой каждого кадра**, стоковые сайты запрещены, баланс мемов 20–40%.
 - Собирает видео через **FFmpeg** локально или через **GitHub Actions** (`.github/workflows/render-short.yml`).
 
+## Новое в v1.0.1 (text-only агенты)
+- Фолбэк для агентов без зрения через встроенный браузер `https://www.google.com/ai` (`src/no_vision_fallback.py`).
+- Команды CLI: `init --no-vision`, `ai-mode-prompt` (опц. `--no-timings`), `import-urls` (парсинг ссылок, фильтрация стоков, проверка изображений, привязка к `project.json`).
+- Автоматическая фильтрация запрещённых стоковых фотобанков (`shutterstock`, `gettyimages`, `istockphoto`, `alamy`, `dreamstime`, `123rf`, `depositphotos`, `vecteezy`, `pexels`, `pixabay`, `unsplash`, `pond5`, `storyblocks`, `videoblocks`, `envato`, `freepik`, `adobe.com/stock`, `stock.adobe`).
+- Интегрированы модули из `azamat-video-studio`: `tools/cut_clip.py`, `tools/media_from_page.py`, `tools/fx.py`, `tools/make_subs.py`, `assets/memes/INDEX.tsv`, `assets/meme_clips/INDEX.tsv`.
+
 ## Поддерживаемые агенты и точки входа
 | Агент | Манифест / точка входа |
 |---|---|
