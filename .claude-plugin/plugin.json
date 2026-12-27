@@ -1,6 +1,6 @@
 {
   "name": "i11ush-shorts-plugin",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "AI-agent plugin for generating vertical 9:16 Shorts/Reels in the style of @i11ush (Новости, ИИ, Приколы). Vision agents inspect every asset and QA contact sheet; text-only agents automatically fall back to built-in browser at https://www.google.com/ai with a fixed script-and-timings URL-list prompt (license-agnostic, stock-free).",
   "author": {
     "name": "Generated for @i11ush style workflow"
