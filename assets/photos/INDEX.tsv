@@ -1,0 +1,31 @@
+filename	title	category	tags	source	width	height
+photo_01_smartphone_hand.jpg	Smartphone	tech	телефон,смартфон,приложение,мобильный,phone,smartphone,app,mobile	wikipedia	1280	853
+photo_02_laptop_coding.jpg	Laptop	tech	ноутбук,код,программирование,разработка,laptop,coding,programming,dev	wikipedia	1280	1024
+photo_03_server_rack.jpg	Data center	tech	сервер,облако,датацентр,интернет,server,cloud,datacenter,hosting	wikipedia	1280	562
+photo_04_microchip_cpu.jpg	Microprocessor	tech	процессор,чип,железо,ии,cpu,chip,hardware,processor,ai	wikipedia	800	599
+photo_05_robot_humanoid.jpg	Humanoid robot	ai	робот,нейросеть,ии,будущее,robot,ai,neural,future,automation	wikipedia	1280	1706
+photo_06_developer_desk.jpg	Desktop computer	tech	пк,монитор,рабочее_место,компьютер,pc,desktop,setup,monitors	wikipedia	1280	938
+photo_07_keyboard_closeup.jpg	Computer keyboard	tech	клавиатура,печать,код,работа,keyboard,typing,desk,work	wikipedia	330	248
+photo_08_qr_code.jpg	QR code	tech	qr,код,сканировать,подключение,qr,scan,link,connect	wikipedia	330	330
+photo_09_push_notification.jpg	Mobile app	tech	уведомление,пуш,сообщение,приложение,notification,push,alert,app	wikipedia	1280	1105
+photo_10_wifi_router.jpg	Wireless router	tech	вайфай,интернет,связь,сеть,wifi,internet,network,connection	wikipedia	1280	853
+photo_11_cybersecurity_lock.jpg	Computer security	security	безопасность,пароль,защита,взлом,security,password,privacy,lock	wikipedia	250	370
+photo_12_dollar_money.jpg	United States dollar	finance	деньги,цена,оплата,тариф,доллар,money,price,cost,payment,dollar	wikipedia	1280	1115
+photo_13_credit_card.jpg	Credit card	finance	карта,подписка,оплата,покупка,card,subscription,pay,billing	wikipedia	1280	960
+photo_14_stock_chart.jpg	Candlestick chart	finance	график,рост,падение,аналитика,chart,graph,analytics,stats	wikipedia	1280	1280
+photo_15_clock_timer.jpg	Clock	time	время,ожидание,таймер,лимит,clock,time,timer,limit,deadline	wikipedia	1280	1751
+photo_16_hourglass_sand.jpg	Hourglass	time	время,песочные_часы,ожидание,срок,hourglass,wait,timeout	wikipedia	445	700
+photo_17_office_meeting.jpg	Office	work	офис,работа,команда,бизнес,office,work,team,business	wikipedia	1280	686
+photo_18_coffee_laptop.jpg	Coffee	work	кофе,утро,работа,удалёнка,coffee,morning,remote,work	wikipedia	1280	800
+photo_19_crowd_city.jpg	New York City	news	люди,город,толпа,новости,общество,people,city,crowd,news	wikipedia	1280	720
+photo_20_newspaper_press.jpg	Newspaper	news	новости,пресса,статья,сми,news,press,article,media	wikipedia	1280	1623
+photo_21_breaking_tv.jpg	Television studio	news	телевизор,эфир,новости,репортаж,tv,broadcast,studio,news	wikipedia	1280	970
+photo_22_earth_space.jpg	Earth	science	земля,космос,мир,глобальный,earth,space,world,global	wikipedia	1280	1280
+photo_23_rocket_launch.jpg	Rocket	science	ракета,запуск,релиз,старт,rocket,launch,release,startup	wikipedia	1280	1927
+photo_24_brain_mri.jpg	Human brain	science	мозг,ум,логика,нейросеть,brain,mind,intelligence,neural	wikipedia	1280	960
+photo_25_magnifying_glass.jpg	Magnifying glass	analysis	поиск,разбор,детали,лупа,search,inspect,analyze,details	wikipedia	456	373
+photo_26_battery_charging.jpg	Lithium-ion battery	tech	зарядка,батарея,питание,энергия,battery,charging,power,energy	wikipedia	1280	780
+photo_27_gaming_controller.jpg	Game controller	gaming	игры,геймпад,гейминг,развлечения,gaming,controller,game	wikipedia	1280	921
+photo_28_headphones_audio.jpg	Headphones	media	наушники,звук,аудио,подкаст,headphones,audio,sound,music	wikipedia	1280	1566
+photo_29_warning_sign.jpg	Traffic warning sign	warning	осторожно,ошибка,внимание,риск,warning,error,caution,alert	wikipedia	1280	960
+photo_30_satellite_orbit.jpg	Satellite	science	спутник,связь,космос,сигнал,satellite,signal,space,orbit	wikipedia	1280	960

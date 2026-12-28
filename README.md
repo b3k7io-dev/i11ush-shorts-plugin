@@ -57,8 +57,9 @@ python3 -m src.cli render --project workspace/project.json --ass workspace/subti
 - Для каждого кадра по сценарию и таймингам запрашивается прямая ссылка на скачивание фото (`.jpg`/`.png`/`.webp`) и резервная ссылка на страницу-источник.
 - `import-urls` отбрасывает заглушки/стоки и автоматически извлекает `og:image`/`twitter:image`/`<img>` с HTML-страниц.
 
-## v1.2.0 — 60 fps рендер и плавное движение
-- Переход на `60 fps` (`1080×1920`, `profile=High`) и повышенное качество кодирования `crf=16` (`config/style_i11ush.json`, `src/render.py`).
-- Плавное движение без тряски через 2× суперсэмплинг (`supersample_factor: 2`, `flags=lanczos`) перед `zoompan`.
-- Чередование движений (`motion_mode: "smooth_alternate"`): `zoom_in`, `static`, `zoom_out`, `pan_lr` (UI-карточки остаются статичными).
-- Проверено тестовым рендером FFmpeg (`1080×1920`, `60/1 fps`, `profile=High`).
+## v1.3.0 — Каталог мемов, фото и единый индекс
+- Добавлен встроенный каталог из `30` готовых мемов без водяных знаков (`assets/memes/`, источник `imgflip`) с эмоциями и RU/EN тегами ситуаций (`assets/memes/INDEX.tsv`).
+- Добавлен встроенный каталог из `30` готовых ситуационных фото (`assets/photos/`, источник `wikipedia`, преимущественно `1280px`) с категориями и RU/EN тегами (`assets/photos/INDEX.tsv`).
+- Создан единый JSON-индекс `assets/catalog.json` (`60` элементов: `30` мемов + `30` фото) для быстрого подбора кадров по тегам, особенно для моделей без зрения (`no-vision`).
+- Исправлен рассинхрон версий во всём проекте: `src/__init__.py` (`1.0.0` → `1.3.0`), `tools/download_assets.py` (`1.1.1` → `1.3.0`), `.claude-plugin/plugin.json`, `src/cli.py`, `SKILL.md`, `commands/make-short.md` (`1.2.0` → `1.3.0`).
+- Проверена компиляция всех Python-модулей (`src/*.py`, `tools/*.py`) через `py_compile`, архив собран (`88` файлов, `8.34 МБ`).

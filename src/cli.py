@@ -1,4 +1,4 @@
-"""CLI entrypoint for i11ush-shorts-plugin (v1.2.0)."""
+"""CLI entrypoint for i11ush-shorts-plugin (v1.3.0)."""
 from __future__ import annotations
 
 import argparse
@@ -20,7 +20,7 @@ from .render import render_project
 
 
 def cmd_init(args: argparse.Namespace) -> None:
-    print("\n=== i11ush Shorts Generator (v1.2.0) ===")
+    print("\n=== i11ush Shorts Generator (v1.3.0) ===")
     print("Если агент поддерживает зрение (vision) — работает полная проверка кадров.")
     print(f"Если НЕ поддерживает (text-only) — обязательный фолбэк через браузер: {GOOGLE_AI_MODE_URL}")
     category = args.category

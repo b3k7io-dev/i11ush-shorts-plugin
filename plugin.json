@@ -1,6 +1,6 @@
 {
   "name": "i11ush-shorts-plugin",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "AI-агент плагин для генерации вертикальных роликов 9:16 (Shorts/Reels) в стиле @i11ush: опрос категории, поиск фактов, ироничный сценарий, пословные субтитры Impact.ttf, подбор реальных фото/мемов с vision-проверкой и рендер через FFmpeg / GitHub Actions. v1.0.1: text-only фолбэк через встроенный браузер https://www.google.com/ai, команды ai-mode-prompt/import-urls/init --no-vision, фильтрация стоковых фотобанков, интеграция tools из azamat-video-studio.",
   "author": "Bekzat",
   "skills": ["skills/i11ush-shorts"],
