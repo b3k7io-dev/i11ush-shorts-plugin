@@ -39,6 +39,12 @@ python3 -m src.cli render --project workspace/project.json --ass workspace/subti
 ## Переменные окружения
 См. `.env.example`: `GROQ_API_KEY` (транскрипция), `GOOGLE_API_KEY` / `GOOGLE_CSE_ID` (поиск картинок).
 
+## Новое в v1.1.0
+- Автоматический предаудит `python3 -m src.cli audit` (`src/qa.py`): дубликаты фото по SHA-256, мемы подряд, доля мемов, размеры/пропорции картинок, пустые промежутки и регистр в субтитрах до рендера.
+- Команда полного цикла `python3 -m src.cli build` (`align → plan → fetch → audit → render → verify`).
+- Нормализация громкости озвучки до стандарта YouTube Shorts (`loudnorm=I=-14:TP=-1.5:LRA=11`) в `src/render.py`.
+- В `src/media_fetcher.py` предзасев уже использованных URL/SHA-256 при повторном `fetch` и фильтр качества (`< 320×220`, пропорции `> 3:1`), исправлен отступ в `fetch_imgflip_meme`.
+
 ## Требования
 - Агент с поддержкой зрения (vision) — обязателен для проверки фото и итогового видео.
 - Python 3 + FFmpeg (для локального рендера) или GitHub Actions (для рендера в CI).

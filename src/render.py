@@ -90,13 +90,20 @@ def _render_shot_clip(shot: Dict, out_clip: Path, cfg: Dict) -> Path:
                 str(out_clip),
             ]
         else:
-            vf = (
-                f"scale={cw}:{ch}:force_original_aspect_ratio=increase,"
-                f"crop={cw}:{ch},"
-                f"zoompan=z='min(zoom+{z_step:.6f},{zoom_end:.3f})':"
-                f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s={cw}x{ch}:fps={fps},"
-                f"setsar=1,format=yuv420p"
-            )
+            if zoom_end <= 1.001 or canvas.get("disable_zoompan_shake", True):
+                # Rock-solid static frame — zero FFmpeg zoompan micro-jitter/shake
+                vf = (
+                    f"scale={cw}:{ch}:force_original_aspect_ratio=increase,"
+                    f"crop={cw}:{ch},fps={fps},setsar=1,format=yuv420p"
+                )
+            else:
+                vf = (
+                    f"scale={cw}:{ch}:force_original_aspect_ratio=increase,"
+                    f"crop={cw}:{ch},"
+                    f"zoompan=z='min(zoom+{z_step:.6f},{zoom_end:.3f})':"
+                    f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s={cw}x{ch}:fps={fps},"
+                    f"setsar=1,format=yuv420p"
+                )
             cmd = [
                 "ffmpeg", "-y", "-loop", "1", "-i", str(media_path),
                 "-t", f"{duration:.3f}", "-vf", vf,
@@ -122,13 +129,22 @@ def _render_shot_clip(shot: Dict, out_clip: Path, cfg: Dict) -> Path:
                 str(out_clip),
             ]
         else:
+            if zoom_end <= 1.001 or canvas.get("disable_zoompan_shake", True):
+                top_chain = (
+                    f"[top_src]scale={cw}:{split_top_h}:force_original_aspect_ratio=increase,"
+                    f"crop={cw}:{split_top_h},setsar=1,fps={fps}[top];"
+                )
+            else:
+                top_chain = (
+                    f"[top_src]scale={cw}:{split_top_h}:force_original_aspect_ratio=increase,"
+                    f"crop={cw}:{split_top_h},"
+                    f"zoompan=z='min(zoom+{z_step:.6f},{zoom_end:.3f})':"
+                    f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s={cw}x{split_top_h}:fps={fps},"
+                    f"setsar=1[top];"
+                )
             fc = (
                 f"[0:v]split=2[top_src][bot_src];"
-                f"[top_src]scale={cw}:{split_top_h}:force_original_aspect_ratio=increase,"
-                f"crop={cw}:{split_top_h},"
-                f"zoompan=z='min(zoom+{z_step:.6f},{zoom_end:.3f})':"
-                f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s={cw}x{split_top_h}:fps={fps},"
-                f"setsar=1[top];"
+                f"{top_chain}"
                 f"[bot_src]scale={cw}:{split_bot_h}:force_original_aspect_ratio=increase,"
                 f"crop={cw}:{split_bot_h},gblur=sigma={blur_sigma},"
                 f"eq=brightness={bot_bright}:saturation={bot_sat},setsar=1,fps={fps}[bot];"
@@ -279,7 +295,7 @@ def render_project(
             "-movflags", "+faststart", "-pix_fmt", "yuv420p",
         ]
         if target_dur is not None:
-            cmd += ["-map", "0:v:0", "-map", "1:a:0", "-c:a", "aac", "-b:a", "192k", "-t", f"{target_dur:.3f}"]
+            cmd += ["-map", "0:v:0", "-map", "1:a:0", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-c:a", "aac", "-b:a", "192k", "-t", f"{target_dur:.3f}"]
         else:
             cmd += ["-an"]
 

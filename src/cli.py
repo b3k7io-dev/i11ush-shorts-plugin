@@ -1,4 +1,4 @@
-"""CLI entrypoint for i11ush-shorts-plugin (v1.0.3)."""
+"""CLI entrypoint for i11ush-shorts-plugin (v1.1.0)."""
 from __future__ import annotations
 
 import argparse
@@ -15,12 +15,12 @@ from .no_vision_fallback import (
     parse_url_list,
 )
 from .planner import plan_shots_from_words, save_project
-from .qa import inspect_video
+from .qa import audit_project, inspect_video
 from .render import render_project
 
 
 def cmd_init(args: argparse.Namespace) -> None:
-    print("\n=== i11ush Shorts Generator (v1.0.3) ===")
+    print("\n=== i11ush Shorts Generator (v1.1.0) ===")
     print("Если агент поддерживает зрение (vision) — работает полная проверка кадров.")
     print(f"Если НЕ поддерживает (text-only) — обязательный фолбэк через браузер: {GOOGLE_AI_MODE_URL}")
     category = args.category
@@ -166,6 +166,56 @@ def cmd_verify(args: argparse.Namespace) -> None:
     print(json.dumps(report, ensure_ascii=False, indent=2))
 
 
+
+
+def cmd_audit(args: argparse.Namespace) -> None:
+    report = audit_project(
+        project_path=Path(args.project),
+        ass_path=Path(args.ass) if args.ass else None,
+    )
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    if not report["ok"] and not args.allow_issues:
+        raise SystemExit(1)
+
+
+def cmd_build(args: argparse.Namespace) -> None:
+    """One-command pipeline: align -> plan -> fetch -> audit -> render -> verify."""
+    ws = Path(args.workspace)
+    ws.mkdir(parents=True, exist_ok=True)
+    words_path = ws / "words.json"
+    ass_path = ws / "subtitles.ass"
+    proj_path = ws / "project.json"
+    assets_dir = ws / "assets"
+    out_video = Path(args.out) if args.out else (ws / "final_short.mp4")
+
+    script_text = Path(args.script).read_text(encoding="utf-8")
+    audio_path = Path(args.audio) if args.audio else None
+    words, method = align_script_to_audio(script_text=script_text, audio_path=audio_path, language=args.lang)
+    words_path.write_text(json.dumps(words, ensure_ascii=False, indent=2), encoding="utf-8")
+    generate_ass_subtitles(words, ass_path)
+    print(f"[1/5 align] {method}: {len(words)} слов -> {ass_path}")
+
+    project = plan_shots_from_words(words, category=args.category, topic=args.topic or "")
+    save_project(project, proj_path)
+    print(f"[2/5 plan] {project['shot_count']} кадров (мемов: {project['meme_count']}) -> {proj_path}")
+
+    updated = fetch_assets_for_project(project, assets_dir, offline=args.offline)
+    save_project(updated, proj_path)
+    print(f"[3/5 fetch] медиа подготовлены -> {assets_dir}")
+
+    audit = audit_project(proj_path, ass_path)
+    print(f"[4/5 audit] ok={audit['ok']}, уникальных={audit['unique_assets']}/{audit['shot_count']}, пробелов субтитров={audit['subtitle_gaps']}")
+    if audit["issues"] and not args.force:
+        print(json.dumps(audit, ensure_ascii=False, indent=2))
+        raise SystemExit("Аудит выявил ошибки перед рендером (используй --force чтобы продолжить).")
+
+    res = render_project(proj_path, out_video, ass_path=ass_path, audio_path=audio_path, style_cfg=load_style(), force_cloud=args.cloud)
+    print("[5/5 render]", json.dumps(res, ensure_ascii=False))
+    if res.get("mode") == "local_ffmpeg" and out_video.exists():
+        qa_rep = inspect_video(out_video, audio_path=audio_path)
+        print("[QA]", json.dumps(qa_rep, ensure_ascii=False, indent=2))
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="i11ush-shorts", description="AI-agent plugin CLI for @i11ush-style Shorts")
     sub = p.add_subparsers(dest="command", required=True)
@@ -241,6 +291,26 @@ def build_parser() -> argparse.ArgumentParser:
     p_verify.add_argument("--sheet", default=None)
     p_verify.add_argument("--frames", type=int, default=6)
     p_verify.set_defaults(func=cmd_verify)
+
+
+    p_audit = sub.add_parser("audit", help="Pre-render audit: duplicates, meme ratio, image sizes, subtitle gaps")
+    p_audit.add_argument("--project", required=True)
+    p_audit.add_argument("--ass", default=None)
+    p_audit.add_argument("--allow-issues", action="store_true")
+    p_audit.set_defaults(func=cmd_audit)
+
+    p_build = sub.add_parser("build", help="One-command pipeline: align -> plan -> fetch -> audit -> render -> verify")
+    p_build.add_argument("--script", required=True)
+    p_build.add_argument("--audio", default=None)
+    p_build.add_argument("--category", default="Новости")
+    p_build.add_argument("--topic", default="")
+    p_build.add_argument("--lang", default="ru")
+    p_build.add_argument("--workspace", default="workspace")
+    p_build.add_argument("--out", default=None)
+    p_build.add_argument("--offline", action="store_true")
+    p_build.add_argument("--cloud", action="store_true")
+    p_build.add_argument("--force", action="store_true")
+    p_build.set_defaults(func=cmd_build)
 
     return p
 

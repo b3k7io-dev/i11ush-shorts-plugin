@@ -1,5 +1,5 @@
 {
-  "profile_name": "i11ush_shorts_v1_0_3",
+  "profile_name": "i11ush_shorts_v1_0_4",
   "reference_channel": "https://www.youtube.com/@i11ush",
   "agent_requirements": {
     "require_vision": true,
@@ -15,8 +15,9 @@
     "bottom_blur_sigma": 22,
     "bottom_brightness": -0.05,
     "bottom_saturation": 1.12,
-    "ken_burns_zoom_end": 1.08,
-    "background_hex": "#101218"
+    "ken_burns_zoom_end": 1.0,
+    "background_hex": "#101218",
+    "disable_zoompan_shake": true
   },
   "subtitles": {
     "mode": "word_by_word",
@@ -50,7 +51,9 @@
     "position_y_ratio": 0.57,
     "pop_scale_start": 100,
     "pop_duration_ms": 0,
-    "continuous_subtitles": true
+    "continuous_subtitles": true,
+    "auto_fit_long_words": true,
+    "max_text_width_px": 940
   },
   "transcription": {
     "provider_order": [
@@ -77,9 +80,9 @@
     "allow_consecutive_duplicate_media": false,
     "preserve_full_audio": true,
     "meme_ratio_min": 0.2,
-    "meme_ratio_target": 0.3,
-    "meme_ratio_max": 0.4,
-    "max_consecutive_memes": 2,
+    "meme_ratio_target": 0.28,
+    "meme_ratio_max": 0.35,
+    "max_consecutive_memes": 1,
     "categories": {
       "Новости": {
         "hook_style": "Вчера пользователи [объекта] немного напряглись...",
@@ -110,7 +113,8 @@
         ],
         "meme_ratio": 0.35
       }
-    }
+    },
+    "allow_duplicate_media": false
   },
   "relevance_guard": {
     "require_real_web_media": true,

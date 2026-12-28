@@ -54,6 +54,7 @@ def _choose_shot_kind(
     meme_count: int,
     target_meme_ratio: float,
     category: str,
+    prev_kind: str = '',
 ) -> Dict[str, str]:
     low = phrase.lower()
     emotion = _detect_emotion(phrase)
@@ -76,7 +77,7 @@ def _choose_shot_kind(
         }
 
     current_ratio = meme_count / max(1, shot_idx)
-    if emotion and (current_ratio < target_meme_ratio or shot_idx in (1, 3)):
+    if emotion and prev_kind != "meme_reaction" and current_ratio < min(target_meme_ratio, 0.35):
         return {
             "kind": "meme_reaction",
             "query": emotion,
@@ -132,7 +133,7 @@ def plan_shots_from_words(
         start = float(bucket[0]["start"])
         end = float(bucket[-1]["end"])
         phrase = " ".join(str(b["word"]) for b in bucket).strip()
-        spec = _choose_shot_kind(phrase, len(shots), meme_count, meme_ratio, category)
+        spec = _choose_shot_kind(phrase, len(shots), meme_count, meme_ratio, category, prev_kind=shots[-1]['kind'] if shots else '')
         if spec["kind"] == "meme_reaction":
             meme_count += 1
         shots.append(

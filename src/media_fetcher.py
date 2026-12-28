@@ -11,6 +11,7 @@ Sources priority (matches @i11ush real-world workflow):
 """
 from __future__ import annotations
 
+import hashlib
 import os
 import re
 import shutil
@@ -158,7 +159,7 @@ def _download_file(url: str, dest: Path, timeout: int = 15) -> bool:
         return False
 
 
-def fetch_google_web_image(query: str, blacklist: List[str]) -> Optional[Tuple[str, str]]:
+def fetch_google_web_image(query: str, blacklist: List[str], used_urls: Optional[set] = None) -> Optional[Tuple[str, str]]:
     """Search Google Custom Search JSON API (no stock-site filtering skipped — all stock domains blocked)."""
     api_key = os.environ.get("GOOGLE_API_KEY", "").strip()
     cse_id = os.environ.get("GOOGLE_CSE_ID", "").strip()
@@ -178,7 +179,7 @@ def fetch_google_web_image(query: str, blacklist: List[str]) -> Optional[Tuple[s
         for item in r.json().get("items", []):
             link = item.get("link", "")
             title = item.get("title", "")
-            if not link or _is_stock_url(link) or _is_blacklisted(title, blacklist):
+            if not link or _is_stock_url(link) or _is_blacklisted(title, blacklist) or (used_urls and link in used_urls):
                 continue
             return link, title or "google_image"
     except Exception:
@@ -209,7 +210,7 @@ def fetch_youtube_clip(query: str, dest: Path, max_seconds: int = 6) -> Optional
     return None
 
 
-def fetch_wikimedia_image(query: str, blacklist: List[str]) -> Optional[Tuple[str, str]]:
+def fetch_wikimedia_image(query: str, blacklist: List[str], used_urls: Optional[set] = None) -> Optional[Tuple[str, str]]:
     """Fallback web image search via Wikimedia Commons (no stock marketplaces)."""
     if requests is None:
         return None
@@ -243,12 +244,12 @@ def fetch_wikimedia_image(query: str, blacklist: List[str]) -> Optional[Tuple[st
         if int(info.get("width", 0)) < 500 or int(info.get("height", 0)) < 350:
             continue
         url = info.get("thumburl") or info.get("url")
-        if url and not _is_stock_url(url):
+        if url and not _is_stock_url(url) and not (used_urls and url in used_urls):
             return url, title
     return None
 
 
-def fetch_imgflip_meme(emotion_or_query: str, style_cfg: Dict) -> Optional[Tuple[str, str]]:
+def fetch_imgflip_meme(emotion_or_query: str, style_cfg: Dict, used_urls: Optional[set] = None) -> Optional[Tuple[str, str]]:
     if requests is None:
         return None
     meme_map: Dict[str, List[str]] = style_cfg.get("relevance_guard", {}).get("meme_library_keywords", {})
@@ -263,14 +264,16 @@ def fetch_imgflip_meme(emotion_or_query: str, style_cfg: Dict) -> Optional[Tuple
         cand_tokens = [t for t in re.findall(r"[a-z0-9]+", cand.lower()) if len(t) > 2]
         for m in memes:
             if cand_tokens and all(tok in m.get("name", "").lower() for tok in cand_tokens[:2]):
-                return m.get("url"), m.get("name")
+                if m.get("url") and not (used_urls and m.get("url") in used_urls):
+                    return m.get("url"), m.get("name")
     for cand in candidates:
         for tok in re.findall(r"[a-z0-9]+", cand.lower()):
             if len(tok) <= 3:
                 continue
             for m in memes:
                 if tok in m.get("name", "").lower():
-                    return m.get("url"), m.get("name")
+                    if m.get("url") and not (used_urls and m.get("url") in used_urls):
+                        return m.get("url"), m.get("name")
     return None
 
 
@@ -283,6 +286,18 @@ def fetch_assets_for_project(
     cfg = style_cfg or load_style()
     blacklist = cfg.get("relevance_guard", {}).get("blacklist_terms", [])
     assets_dir.mkdir(parents=True, exist_ok=True)
+    used_urls: set = set()
+    used_hashes: set = set()
+    # Pre-seed already attached assets so incremental re-fetch never duplicates existing shots
+    for _s in project.get('shots', []):
+        if _s.get('source_url'):
+            used_urls.add(_s['source_url'])
+        _mp = _s.get('media_path')
+        if _mp and Path(_mp).exists():
+            try:
+                used_hashes.add(hashlib.sha256(Path(_mp).read_bytes()).hexdigest())
+            except Exception:
+                pass
 
     for shot in project.get("shots", []):
         shot_id = shot["id"]
@@ -319,18 +334,33 @@ def fetch_assets_for_project(
 
             found: Optional[Tuple[str, str]] = None
             if kind == "meme_reaction":
-                found = fetch_imgflip_meme(emotion or query, cfg) or fetch_google_web_image(f"{query} meme", blacklist)
+                found = fetch_imgflip_meme(emotion or query, cfg, used_urls) or fetch_google_web_image(f"{query} meme", blacklist, used_urls)
             else:
-                found = fetch_google_web_image(query, blacklist) or fetch_wikimedia_image(query, blacklist)
+                found = fetch_google_web_image(query, blacklist, used_urls) or fetch_wikimedia_image(query, blacklist, used_urls)
 
             if found:
                 url, label = found
                 dest = assets_dir / f"{shot_id}.jpg"
                 if _download_file(url, dest):
-                    shot["media_path"] = str(dest)
-                    shot["source_url"] = url
-                    shot["source_label"] = label
-                    continue
+                    try:
+                        with Image.open(dest) as _im:
+                            _w, _h = _im.size
+                        if _w < 320 or _h < 220 or max(_w / max(1, _h), _h / max(1, _w)) > 3.0:
+                            dest.unlink(missing_ok=True)
+                            continue
+                    except Exception:
+                        dest.unlink(missing_ok=True)
+                        continue
+                    digest = hashlib.sha256(dest.read_bytes()).hexdigest()
+                    if digest in used_hashes:
+                        dest.unlink(missing_ok=True)
+                    else:
+                        used_urls.add(url)
+                        used_hashes.add(digest)
+                        shot["media_path"] = str(dest)
+                        shot["source_url"] = url
+                        shot["source_label"] = label
+                        continue
 
         dest = assets_dir / f"{shot_id}.jpg"
         make_contextual_fallback_card(shot, dest)

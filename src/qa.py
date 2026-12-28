@@ -89,3 +89,100 @@ def inspect_video(
             "Проверьте, что на кадрах нет двух одинаковых картинок подряд и смысл фото совпадает со словами.",
         ],
     }
+
+
+def audit_project(
+    project_path: Path,
+    ass_path: Optional[Path] = None,
+    max_consecutive_memes: int = 1,
+    meme_ratio_max: float = 0.40,
+) -> Dict:
+    """Fast pre-render audit: catches duplicate photos/hashes, meme spam, tiny/corrupt images, and subtitle gaps."""
+    import hashlib
+    import re
+    from PIL import Image
+
+    project = json.loads(Path(project_path).read_text(encoding="utf-8"))
+    shots = project.get("shots", [])
+    issues: List[str] = []
+    warnings: List[str] = []
+
+    seen_hashes: Dict[str, str] = {}
+    meme_count = 0
+    consec_memes = 0
+
+    for shot in shots:
+        sid = shot.get("id", "?")
+        kind = shot.get("kind", "")
+        if kind == "meme_reaction":
+            meme_count += 1
+            consec_memes += 1
+            if consec_memes > max_consecutive_memes:
+                issues.append(f"{sid}: слишком много мемов подряд ({consec_memes} > {max_consecutive_memes})")
+        else:
+            consec_memes = 0
+
+        mp = shot.get("media_path")
+        if not mp:
+            issues.append(f"{sid}: отсутствует media_path")
+            continue
+        p = Path(mp)
+        if not p.exists():
+            p = Path(project_path).parent / mp
+        if not p.exists():
+            issues.append(f"{sid}: файл не найден ({mp})")
+            continue
+
+        data = p.read_bytes()
+        if len(data) < 4096:
+            warnings.append(f"{sid}: подозрительно маленький файл ({len(data)} байт)")
+        digest = hashlib.sha256(data).hexdigest()
+        if digest in seen_hashes:
+            issues.append(f"{sid}: дубликат изображения (совпадает с {seen_hashes[digest]})")
+        else:
+            seen_hashes[digest] = sid
+
+        if p.suffix.lower() not in {".mp4", ".mov", ".mkv", ".webm", ".avi"}:
+            try:
+                with Image.open(p) as im:
+                    w, h = im.size
+                if w < 300 or h < 200:
+                    warnings.append(f"{sid}: низкое разрешение ({w}x{h})")
+                ar = max(w / max(1, h), h / max(1, w))
+                if ar > 3.2:
+                    warnings.append(f"{sid}: экстремальные пропорции ({w}x{h})")
+            except Exception as exc:
+                issues.append(f"{sid}: битое изображение ({exc})")
+
+    total = max(1, len(shots))
+    ratio = meme_count / total
+    if ratio > meme_ratio_max:
+        warnings.append(f"Доля мемов {ratio:.0%} превышает лимит {meme_ratio_max:.0%}")
+
+    sub_gaps = 0
+    upper_words = 0
+    if ass_path and Path(ass_path).exists():
+        ass_text = Path(ass_path).read_text(encoding="utf-8")
+        events = re.findall(r"^Dialogue: 1,([^,]+),([^,]+),Main,.*?,(.*)$", ass_text, flags=re.M)
+        for i in range(len(events) - 1):
+            if events[i][1] != events[i + 1][0]:
+                sub_gaps += 1
+        for _, _, raw_txt in events:
+            plain = re.sub(r"\{[^}]*\}", "", raw_txt).strip()
+            if plain != plain.lower():
+                upper_words += 1
+        if sub_gaps > 0:
+            issues.append(f"Субтитры: найдено {sub_gaps} пустых промежутков (мигание)")
+        if upper_words > 0:
+            warnings.append(f"Субтитры: {upper_words} слов содержат заглавные буквы")
+
+    return {
+        "ok": len(issues) == 0,
+        "shot_count": len(shots),
+        "unique_assets": len(seen_hashes),
+        "meme_count": meme_count,
+        "meme_ratio": round(ratio, 3),
+        "subtitle_gaps": sub_gaps,
+        "issues": issues,
+        "warnings": warnings,
+    }

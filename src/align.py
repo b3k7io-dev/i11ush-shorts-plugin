@@ -325,20 +325,30 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         end = _fmt_ass_time(e_cs / 100.0)
         text = _escape_ass(raw_word)
 
+        # Auto-fit long words (e.g., "азиатско-тихоокеанского") so they NEVER clip outside 1080px
+        word_fs = font_size
+        if bool(sub.get("auto_fit_long_words", True)):
+            max_w = int(sub.get("max_text_width_px", 940))
+            # Impact Cyrillic average glyph width ~0.48 * font_size + outline
+            est_w = len(raw_word) * font_size * 0.50 + outline_w * 2
+            if est_w > max_w and len(raw_word) > 0:
+                word_fs = max(72, int(font_size * (max_w / est_w)))
+        fs_tag = f"\\fs{word_fs}" if word_fs != font_size else ""
+
         if ss_enabled:
             sx, sy = pos_x + ss_dx, pos_y + ss_dy
             lines.append(
-                f"Dialogue: 0,{start},{end},SoftShadow,,0,0,0,,{{\\an5\\pos({sx},{sy})\\blur{ss_blur}}}{text}"
+                f"Dialogue: 0,{start},{end},SoftShadow,,0,0,0,,{{\\an5\\pos({sx},{sy}){fs_tag}\\blur{ss_blur}}}{text}"
             )
 
         if anim_mode == "pop" and pop_ms > 0 and pop_start != 100:
             override = (
-                f"{{\\an5\\pos({pos_x},{pos_y})"
+                f"{{\\an5\\pos({pos_x},{pos_y}){fs_tag}"
                 f"\\fscx{pop_start}\\fscy{pop_start}"
                 f"\\t(0,{pop_ms},\\fscx100\\fscy100)}}"
             )
         else:
-            override = f"{{\\an5\\pos({pos_x},{pos_y})}}"
+            override = f"{{\\an5\\pos({pos_x},{pos_y}){fs_tag}}}"
         lines.append(f"Dialogue: 1,{start},{end},Main,,0,0,0,,{override}{text}")
 
     if wm_text and words:
