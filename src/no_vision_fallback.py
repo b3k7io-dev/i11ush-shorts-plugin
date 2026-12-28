@@ -67,6 +67,7 @@ def build_google_ai_prompt(
     project: Optional[Dict] = None,
     script_text: Optional[str] = None,
     with_timings: bool = True,
+    reserve_multiplier: int = 2,
     style_hint: str = "реальные фото и мемы из интернета для вертикального Shorts в стиле @i11ush",
 ) -> str:
     """Build a placeholder-free prompt for Google AI Mode (google.com/ai).
@@ -80,8 +81,9 @@ def build_google_ai_prompt(
 
     if with_timings and shots:
         n = len(shots)
+        total_ask = max(n * max(1, int(reserve_multiplier)), n + 10)
         lines: List[str] = [
-            f"Используй поиск в интернете и найди ровно {n} РЕАЛЬНЫХ веб-страниц (статей, постов, страниц Википедии, Imgflip, KnowYourMeme или прямых картинок) с подходящими фото и мемами строго ПО СЦЕНАРИЮ И ТАЙМИНГАМ (тема: «{topic_label}»).",
+            f"Используй поиск в интернете и найди с ЗАПАСОМ ({total_ask} ссылок: по {max(1, int(reserve_multiplier))}–3 варианта на каждый из {n} кадров) РЕАЛЬНЫХ веб-страниц (статей, постов, страниц Википедии, Imgflip, KnowYourMeme или прямых картинок) с подходящими фото и мемами строго ПО СЦЕНАРИЮ И ТАЙМИНГАМ (тема: «{topic_label}»).",
             f"Контекст: {style_hint}.",
             "",
             "ОБЯЗАТЕЛЬНЫЕ ПРАВИЛА:",
@@ -109,9 +111,9 @@ def build_google_ai_prompt(
             lines.append(f"{idx}. [{start:.1f}–{end:.1f} с] [{kind}] «{phrase}»{hint}")
         return "\n".join(lines)
 
-    n = max(1, int(count or 10))
+    n = max(20, int(count or 10) * max(1, int(reserve_multiplier)))
     lines = [
-        f"Используй поиск в интернете и найди ровно {n} РЕАЛЬНЫХ веб-страниц (новости, Википедия, Imgflip, KnowYourMeme, блоги) с подходящими фото и мемами по теме: «{topic_label}».",
+        f"Используй поиск в интернете и найди С ЗАПАСОМ {n} РЕАЛЬНЫХ веб-страниц (новости, Википедия, Imgflip, KnowYourMeme, блоги) с подходящими фото и мемами по теме: «{topic_label}».",
         f"Контекст: {style_hint}.",
         "",
         "ОБЯЗАТЕЛЬНЫЕ ПРАВИЛА:",

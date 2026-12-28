@@ -1,4 +1,4 @@
-"""CLI entrypoint for i11ush-shorts-plugin (v1.1.0)."""
+"""CLI entrypoint for i11ush-shorts-plugin (v1.1.1)."""
 from __future__ import annotations
 
 import argparse
@@ -20,7 +20,7 @@ from .render import render_project
 
 
 def cmd_init(args: argparse.Namespace) -> None:
-    print("\n=== i11ush Shorts Generator (v1.1.0) ===")
+    print("\n=== i11ush Shorts Generator (v1.1.1) ===")
     print("Если агент поддерживает зрение (vision) — работает полная проверка кадров.")
     print(f"Если НЕ поддерживает (text-only) — обязательный фолбэк через браузер: {GOOGLE_AI_MODE_URL}")
     category = args.category
@@ -152,6 +152,7 @@ def cmd_render(args: argparse.Namespace) -> None:
         audio_path=Path(args.audio) if args.audio else None,
         style_cfg=load_style(),
         force_cloud=args.cloud,
+        force_local=args.force_local,
     )
     print(json.dumps(res, ensure_ascii=False, indent=2))
 
@@ -186,7 +187,7 @@ def cmd_build(args: argparse.Namespace) -> None:
     ass_path = ws / "subtitles.ass"
     proj_path = ws / "project.json"
     assets_dir = ws / "assets"
-    out_video = Path(args.out) if args.out else (ws / "final_short.mp4")
+    out_video = Path(args.out) if args.out else Path("Videos/final_short.mp4")
 
     script_text = Path(args.script).read_text(encoding="utf-8")
     audio_path = Path(args.audio) if args.audio else None
@@ -280,7 +281,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_render.add_argument("--project", required=True)
     p_render.add_argument("--ass", default=None)
     p_render.add_argument("--audio", default=None)
-    p_render.add_argument("--out", default="workspace/final_short.mp4")
+    p_render.add_argument("--out", default="Videos/final_short.mp4")
     p_render.add_argument("--cloud", action="store_true", help="Force GitHub Actions fallback bundle")
     p_render.add_argument("--force-local", action="store_true", help="Internal flag used inside CI")
     p_render.set_defaults(func=cmd_render)

@@ -29,13 +29,10 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Install FFmpeg, yt-dlp, and Cyrillic Anton/Oswald fonts
+      - name: Install FFmpeg, yt-dlp, and fonts
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fonts-oswald fonts-dejavu fonts-liberation fonts-noto-color-emoji curl
-          mkdir -p ~/.local/share/fonts
-          curl -fsSL "https://github.com/google/fonts/raw/main/ofl/anton/Anton-Regular.ttf" -o ~/.local/share/fonts/Anton-Regular.ttf || true
-          fc-cache -fv > /dev/null
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu fonts-liberation fonts-noto-color-emoji
           pip install yt-dlp
           ffmpeg -version | head -n 2
 
@@ -44,21 +41,23 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Run local FFmpeg renderer inside GitHub Actions
+      - name: Run pre-render audit, FFmpeg render & QA verify
         env:
           PROJECT_DIR: ${{ github.event.inputs.project_dir || 'workspace' }}
           OUTPUT_NAME: ${{ github.event.inputs.output_name || 'final_short.mp4' }}
         run: |
-          python -m src.cli render \
-            --project "${PROJECT_DIR}/project.json" \
-            --ass "${PROJECT_DIR}/subtitles.ass" \
-            --audio "${PROJECT_DIR}/voiceover.mp3" \
-            --out "${PROJECT_DIR}/${OUTPUT_NAME}" \
-            --force-local
+          AUDIO_FILE=$(ls "${PROJECT_DIR}"/voiceover.* 2>/dev/null | head -n 1 || true)
+          python -m src.cli audit --project "${PROJECT_DIR}/project.json" --ass "${PROJECT_DIR}/subtitles.ass" --allow-issues || true
+          AUDIO_ARG=""
+          if [ -n "${AUDIO_FILE}" ]; then AUDIO_ARG="--audio ${AUDIO_FILE}"; fi
+          python -m src.cli render             --project "${PROJECT_DIR}/project.json"             --ass "${PROJECT_DIR}/subtitles.ass"             ${AUDIO_ARG}             --out "Videos/${OUTPUT_NAME}"             --force-local
+          python -m src.cli verify             --video "Videos/${OUTPUT_NAME}"             ${AUDIO_ARG}
 
-      - name: Upload rendered MP4 artifact
+      - name: Upload rendered MP4 and QA contact sheet
         uses: actions/upload-artifact@v4
         with:
           name: rendered-short-${{ github.run_number }}
-          path: ${{ github.event.inputs.project_dir || 'workspace' }}/${{ github.event.inputs.output_name || 'final_short.mp4' }}
+          path: |
+            Videos/${{ github.event.inputs.output_name || 'final_short.mp4' }}
+            Videos/*_qa_sheet.png
           retention-days: 14

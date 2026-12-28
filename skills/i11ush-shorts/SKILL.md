@@ -1,9 +1,9 @@
 ---
 name: i11ush-shorts-plugin
-description: 'Генерирует вертикальные ролики 9:16 в стиле @i11ush (v1.1.0). С vision-агентом проверяет каждое фото до рендера и контрольный лист после рендера; если агент БЕЗ зрения (text-only) — ОБЯЗАТЕЛЬНО открывает встроенный браузер на https://www.google.com/ai и отправляет фиксированный промпт строго по сценарию и таймингам (только списком ссылок, без учёта лицензий).'
+description: 'Генерирует вертикальные ролики 9:16 в стиле @i11ush (v1.1.1). С vision-агентом проверяет каждое фото до рендера и контрольный лист после рендера; если агент БЕЗ зрения (text-only) — ОБЯЗАТЕЛЬНО открывает встроенный браузер на https://www.google.com/ai и отправляет фиксированный промпт строго по сценарию и таймингам (только списком ссылок, без учёта лицензий).'
 ---
 
-# i11ush Shorts Generator — протокол работы ИИ-агента (v1.1.0)
+# i11ush Shorts Generator — протокол работы ИИ-агента (v1.1.1)
 
 ## Шаг 0. Проверка зрения (Vision Gate → фолбэк через `google.com/ai`)
 Сразу определи, умеешь ли ты просматривать изображения (vision):
@@ -54,12 +54,12 @@ python3 -m src.cli plan --words workspace/words.json --category "ИИ" --topic "
 
 ## Шаг 4. Рендер (FFmpeg или GitHub Actions)
 ```bash
-python3 -m src.cli render --project workspace/project.json --ass workspace/subtitles.ass --audio workspace/voiceover.mp3 --out workspace/final_short.mp4
+python3 -m src.cli render --project workspace/project.json --ass workspace/subtitles.ass --audio workspace/voiceover.mp3 --out Videos/final_short.mp4
 ```
 
 ## Шаг 5. Проверка итогового видео
 ```bash
-python3 -m src.cli verify --video workspace/final_short.mp4 --audio workspace/voiceover.mp3
+python3 -m src.cli verify --video Videos/final_short.mp4 --audio workspace/voiceover.mp3
 ```
 1. Проверь JSON-отчёт (`1080×1920`, `30 fps`, совпадение длительности с озвучкой, `issues == []`).
 2. **Если есть vision:** обязательно открой `*_qa_sheet.png`, проверь кадры, нижний блюр, субтитры и исправь ошибки перед выдачей.

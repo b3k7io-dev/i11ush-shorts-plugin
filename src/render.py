@@ -223,10 +223,11 @@ def render_project(
     audio_path: Optional[Path] = None,
     style_cfg: Optional[Dict] = None,
     force_cloud: bool = False,
+    force_local: bool = False,
 ) -> Dict:
     cfg = style_cfg or load_style()
     ok, info = check_ffmpeg_available()
-    if force_cloud or not ok:
+    if (force_cloud and not force_local) or not ok:
         return trigger_github_actions_fallback(
             project_path=project_path,
             ass_path=ass_path,

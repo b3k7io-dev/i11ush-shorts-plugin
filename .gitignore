@@ -8,7 +8,9 @@ __pycache__/
 *.wav
 *.ass
 workspace/
+workspace_gifts/
 *.DS_Store
 .idea/
 .vscode/
 workspace_newyear/
+Videos/*.mp4
