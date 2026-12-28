@@ -115,6 +115,57 @@
           "meme_reaction"
         ],
         "meme_ratio": 0.35
+      },
+      "Спидран Ютуб Шортс": {
+        "hook_style": "Спидран по YouTube Shorts, поехали!",
+        "preferred_kinds": [
+          "stock_footage",
+          "literal_photo",
+          "meme_reaction",
+          "screenshot_ui"
+        ],
+        "meme_ratio": 0.25,
+        "notes": "Пользователь даёт 3–4 Shorts (ссылки, описания или локальные mp4). Выжимаем суть каждого в 1–2 резких предложения с иронией/разрушением мифа."
+      },
+      "Два типа / Сравнение": {
+        "hook_style": "В интернете есть два типа владельцев [объекта]...",
+        "preferred_kinds": [
+          "screenshot_ui",
+          "literal_photo",
+          "meme_reaction"
+        ],
+        "meme_ratio": 0.3,
+        "notes": "Контрастный пинг-понг: пример А vs пример Б (например, Mac vs ThinkPad), в финале — тёплый ироничный вывод."
+      },
+      "Научпоп / Факты": {
+        "hook_style": "Кто из [субъектов] станет следующим [объектом]? Вот один странный факт...",
+        "preferred_kinds": [
+          "literal_photo",
+          "meme_reaction",
+          "stock_footage"
+        ],
+        "meme_ratio": 0.22,
+        "notes": "Вопрос → конкретные цифры/даты → простая аналогия («свой Эйнштейн») → короткий вывод."
+      },
+      "Подборка странностей": {
+        "hook_style": "Странные привычки [объекта], о которых вы не просили...",
+        "preferred_kinds": [
+          "stock_footage",
+          "literal_photo",
+          "meme_reaction"
+        ],
+        "meme_ratio": 0.32,
+        "notes": "3–4 примера по нарастающей + ироничная вставка («живите с этим»)."
+      },
+      "Мрачные истории": {
+        "hook_style": "Эксперимент с [темой] — что вообще могло пойти не так?",
+        "preferred_kinds": [
+          "literal_photo",
+          "screenshot_ui",
+          "meme_reaction"
+        ],
+        "meme_ratio": 0.2,
+        "notes": "3 реальных кейса подряд → короткая ироничная деталь → мораль одной фразой."
       }
     },
     "allow_duplicate_media": false

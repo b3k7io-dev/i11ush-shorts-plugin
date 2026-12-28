@@ -1,66 +1,71 @@
 ---
 name: i11ush-shorts-plugin
-description: 'Генерирует вертикальные ролики 9:16 в стиле @i11ush (v1.3.0). С vision-агентом проверяет каждое фото до рендера и контрольный лист после рендера; если агент БЕЗ зрения (text-only) — ОБЯЗАТЕЛЬНО открывает встроенный браузер на https://www.google.com/ai и отправляет фиксированный промпт строго по сценарию и таймингам (только списком ссылок, без учёта лицензий).'
+description: 'Строгий пошаговый пайплайн v1.5.0 для вертикальных роликов 9:16 60fps в стиле @i11ush (8 форматов, включая Спидран Ютуб Шортс). Обязательные гейты: format → align → plan → media (catalog.json / Agent Browser) → audit → render → verify.'
 ---
 
-# i11ush Shorts Generator — протокол работы ИИ-агента (v1.3.0)
+# i11ush Shorts Generator — обязательный протокол (v1.5.0)
 
-## Шаг 0. Проверка зрения (Vision Gate → фолбэк через `google.com/ai`)
-Сразу определи, умеешь ли ты просматривать изображения (vision):
+> **ЖЁСТКИЕ ПРАВИЛА:**
+> 1. **Проект ВСЕГДА создаётся в папке `Videos/<slug>/`** (например, `Videos/antigravity_mobile/`): внутри неё лежат `script.txt`, `words.json`, `subtitles.ass`, `project.json`, `assets/`, итоговый `final_short.mp4` и `final_short_qa_sheet.png`. Не пиши проекты в корень или в `workspace/`.
+> 2. Выполняй гейты строго по порядку (`GATE 0` → `GATE 6`). Не переходи к следующему шагу, пока текущий не вернул `OK`. Никогда не подбирай фото рандомно — каждый кадр сверяется с точной фразой.
 
-- **Вариант A — агент ПОДДЕРЖИВАЕТ зрение (vision):**
-  - Скачивай медиа (`fetch`), **открывай КАЖДЫЙ файл** до рендера (отсеивай мусор и не по теме), а после рендера проверяй `*_qa_sheet.png`.
-- **Вариант B — агент НЕ поддерживает зрение (text-only):**
-  - **НЕ останавливай пайплайн.** Сразу сообщи пользователю, что модель без зрения, поэтому подбор фото идёт через **встроенный браузер `https://www.google.com/ai`** (Google AI Mode) **строго по сценарию и таймингам**.
-  - **ОБЯЗАТЕЛЬНО** после формирования `workspace/project.json`:
-    1. Сгенерируй фиксированный промпт по сценарию и таймингам (режим по умолчанию):
-       ```bash
-       python3 -m src.cli ai-mode-prompt --project workspace/project.json --script workspace/script.txt --out workspace/google_ai_prompt.txt
-       ```
-       *(Если `project.json` ещё нет, передай `--script workspace/script.txt --topic "ТЕМА" --count N`; если нужен упрощённый список только по теме без таймингов — добавь `--no-timings`.)*
-    2. **Открой встроенный браузер по ссылке `https://www.google.com/ai`**.
-    3. Отправь туда **полученный фиксированный промпт без изменений** (в нём уже зашиты: полный сценарий + каждый кадр с таймингом и фразой, **только нумерованный список прямых ссылок**, **лицензия не важна**, строгий бан стоковых фотобанков и баланс мемов 20–30%).
-    4. Скопируй ответ (только ссылки) в `workspace/google_ai_urls.txt`.
-    5. Импортируй и скачай изображения в проект:
-       ```bash
-       python3 -m src.cli import-urls --project workspace/project.json --urls-file workspace/google_ai_urls.txt --assets workspace/assets
-       ```
-    6. Для кадров, где ссылка не скачалась, можно повторно запросить замену через `https://www.google.com/ai` или дозагрузить через `fetch`.
+## GATE 0 — Проверка зрения (`vision` vs `text-only`)
+Определи, видишь ли ты изображения:
+- **Есть vision:** проверяй каждый скачанный файл и итоговый `*_qa_sheet.png` глазами.
+- **Нет vision (`text-only` / AndroidHarness):** предупреди пользователя и используй тегированный каталог `assets/catalog.json` + Agent Browser (см. `GATE 3`). **НЕ останавливай пайплайн.**
 
-## Главное правило №1 — реальные фото и баланс мемов
-- Бери реальные фото, мемы, скриншоты и короткие нарезки с **Google / Imgflip / YouTube (`yt-dlp`)**.
-- Стоковые сайты строго запрещены (`shutterstock`, `gettyimages`, `istockphoto`, `alamy`, `dreamstime`, `123rf`, `depositphotos`, `vecteezy`, `pexels`, `pixabay`, `unsplash`, `pond5`, `storyblocks`, `freepik`, `stock.adobe`).
-- **На лицензию фото пофиг** — главное, чтобы это были реальные подходящие фото/мемы, а не водяные знаки стоков и не рандомные картинки.
-- **Баланс мемов («часто, но не слишком»)**: держи долю `meme_reaction` строго в диапазоне **20–40%** (цель **~30%**) и **не ставь больше 2 мемов подряд**. Остальное — реальные фото сущностей, скриншоты/уведомления и футажи.
+## GATE 1 — Формат и сценарий (8 тем @i11ush)
+Выбери один из 8 форматов (`config/style_i11ush.json`):
+- `Новости` | `ИИ` | `Приколы`
+- `Спидран Ютуб Шортс` — пользователь кидает **3–4 Shorts** (ссылки, описания или `.mp4`). Сначала запусти:
+  ```bash
+  python3 -m src.cli speedrun --items "<s1>" "<s2>" "<s3>" --out workspace/speedrun_context.json --script-out workspace/script.txt
+  ```
+  Затем выжми суть каждого шортса в **1–2 резких предложения + ирония/факт** после `«спидран по youtube shorts, поехали»`.
+- `Два типа / Сравнение` | `Научпоп / Факты` | `Подборка странностей` | `Мрачные истории`
 
-## Шаг 1. Опрос и сценарий
-1. Спроси категорию: **Новости**, **ИИ** или **Приколы** (либо свою тему) и наличие готовых `script.txt` + `voiceover.mp3/wav`.
-2. Если сценария нет — найди актуальные факты и напиши текст в стиле `@i11ush` (45–80 с: резкий хук → ироничный контекст → 2–3 эскалирующих примера → панчлайн).
+Сохрани итоговый сценарий в `workspace/script.txt` (45–80 с, разговорная подача, конкретные цифры, резкие панчи).
 
-## Шаг 2. Точная транскрипция и тайминги (Groq Whisper API)
+## GATE 2 — Субтитры и тайминги (`align`)
 ```bash
 python3 -m src.cli align --script workspace/script.txt --audio workspace/voiceover.mp3 --out workspace/words.json --ass workspace/subtitles.ass
 ```
-- При заданном `GROQ_API_KEY` автоматически вызывается **Groq Whisper API (`whisper-large-v3-turbo`)** с `timestamp_granularities[]=word` для сверхточных пословных таймингов.
-- Резервная цепочка: `faster-whisper` → `openai-whisper` → `proportional_fallback`.
-- Оформление субтитров: встроенный **`fonts/Impact.ttf`**, **всегда строчные буквы**, `font_size: 168`, `outline_width: 16`, `spacing: -2`, **мягкая двухслойная тень** (`SoftShadow`: `\blur10`, сдвиг `+10px` вниз), позиция `y = 57%`, **без анимации** входа/выхода.
+*(Если озвучки нет — передай `--duration <сек> --no-whisper --no-groq`.)*
+Стандарт: `fonts/Impact.ttf`, **строчные буквы**, авто-масштаб длинных слов, мягкая тень `SoftShadow`, `y = 57%`, без анимации.
 
-## Шаг 3. Планирование и загрузка медиа
+## GATE 3 — План и подбор медиа ПО СМЫСЛУ (`plan` → `media`)
 ```bash
-python3 -m src.cli plan --words workspace/words.json --category "ИИ" --topic "ТЕМА" --out workspace/project.json
+python3 -m src.cli plan --words workspace/words.json --category "<ФОРМАТ>" --topic "<ТЕМА>" --out workspace/project.json
 ```
-- **Если есть vision:** запусти `python3 -m src.cli fetch --project workspace/project.json --assets workspace/assets`, затем открой **каждый** кадр своим зрением и сверь его со своей фразой.
-- **Если НЕТ vision:** выполни Вариант B из Шага 0 (`ai-mode-prompt` по сценарию и таймингам → встроенный браузер `https://www.google.com/ai` → `workspace/google_ai_urls.txt` → `import-urls`).
+Правила (нарушать нельзя):
+- Доля мемов (`meme_reaction`): **20–35%** (цель `~28%`), **не больше 1–2 мемов подряд**, **без одинаковых фото подряд**.
+- Стоковые сайты строго запрещены (`shutterstock`, `gettyimages`, `istockphoto`, `alamy`, `dreamstime`, `123rf`, `depositphotos`, `vecteezy`, `pexels`, `pixabay`, `unsplash`, `pond5`, `storyblocks`, `freepik`, `stock.adobe`).
+- **Порядок подбора:**
+  1. Сначала бери готовые файлы по RU/EN тегам из **`assets/catalog.json`** (`30` мемов + `30` фото).
+  2. Для недостающих кадров **с vision**: `python3 -m src.cli fetch --project workspace/project.json --assets workspace/assets` + проверка каждого файла.
+  3. Для недостающих кадров **без vision (Agent Browser)**:
+     - Сгенерируй промпт: `python3 -m src.cli ai-mode-prompt --project workspace/project.json --script workspace/script.txt --out workspace/google_ai_prompt.txt`
+     - **Способ 1 (короткий промпт ≤ ~1800 символов):** открой `https://www.google.com/search?udm=50&q=<URL-encoded промпт>`.
+     - **Способ 2 (длинный промпт):** открой `https://www.google.com/ai`, закрой баннер cookies если мешает, кликни по полю ввода, вставь текст обычным инструментом ввода браузера (в Playwright — не `.fill()`, а `page.keyboard.insert_text(prompt_text)`), нажми `Enter` / `Отправить`.
+     - Забери реальные ссылки **из DOM (`a[href]`, карточки источников)**, отбрось заглушки (`https://...`, `example.com`) и стоки → сохрани в `workspace/google_ai_urls.txt` → запусти `python3 -m src.cli import-urls --project workspace/project.json --urls-file workspace/google_ai_urls.txt --assets workspace/assets`.
 
-## Шаг 4. Рендер (FFmpeg или GitHub Actions)
+## GATE 4 — ОБЯЗАТЕЛЬНЫЙ аудит ДО рендера (`audit`)
 ```bash
-python3 -m src.cli render --project workspace/project.json --ass workspace/subtitles.ass --audio workspace/voiceover.mp3 --out Videos/final_short.mp4
+python3 -m src.cli audit --project workspace/project.json --ass workspace/subtitles.ass
 ```
+Если `audit` нашёл ошибки — **исправь их и прогони `audit` заново**, только потом рендери.
 
-## Шаг 5. Проверка итогового видео
+## GATE 5 — Рендер (`render`)
 ```bash
-python3 -m src.cli verify --video Videos/final_short.mp4 --audio workspace/voiceover.mp3
+python3 -m src.cli render --project workspace/project.json --ass workspace/subtitles.ass --out Videos/final_short.mp4
 ```
-1. Проверь JSON-отчёт (`1080×1920`, `30 fps`, совпадение длительности с озвучкой, `issues == []`).
-2. **Если есть vision:** обязательно открой `*_qa_sheet.png`, проверь кадры, нижний блюр, субтитры и исправь ошибки перед выдачей.
-3. **Если НЕТ vision:** сообщи пользователю, что техническая проверка пройдена, и приложи `*_qa_sheet.png` для быстрого визуального контроля.
+*(Если есть озвучка — добавь `--audio workspace/voiceover.mp3`.)*
+Стандарт: `1080×1920`, `60 fps`, `CRF 16`, 2× суперсэмплинг без тряски, вывод только в `Videos/`.
+
+## GATE 6 — Проверка и выдача (`verify`)
+```bash
+python3 -m src.cli verify --video Videos/final_short.mp4
+```
+1. Убедись, что `issues == []`, `1080×1920`.
+2. **С vision:** открой `Videos/*_qa_sheet.png` и проверь кадры, блюр и субтитры.
+3. **Выдача:** приложи **прямые `file://` ссылки** на `.mp4` и `*_qa_sheet.png`.

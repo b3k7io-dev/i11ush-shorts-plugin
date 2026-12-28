@@ -1,4 +1,4 @@
-"""CLI entrypoint for i11ush-shorts-plugin (v1.3.0)."""
+"""CLI entrypoint for i11ush-shorts-plugin (v1.5.0)."""
 from __future__ import annotations
 
 import argparse
@@ -20,7 +20,7 @@ from .render import render_project
 
 
 def cmd_init(args: argparse.Namespace) -> None:
-    print("\n=== i11ush Shorts Generator (v1.3.0) ===")
+    print("\n=== i11ush Shorts Generator (v1.5.0) ===")
     print("Если агент поддерживает зрение (vision) — работает полная проверка кадров.")
     print(f"Если НЕ поддерживает (text-only) — обязательный фолбэк через браузер: {GOOGLE_AI_MODE_URL}")
     category = args.category
@@ -312,6 +312,18 @@ def build_parser() -> argparse.ArgumentParser:
     p_build.add_argument("--cloud", action="store_true")
     p_build.add_argument("--force", action="store_true")
     p_build.set_defaults(func=cmd_build)
+
+    p_speedrun = sub.add_parser("speedrun", help="Build context bundle + draft script for 2-5 YouTube Shorts speedrun")
+    p_speedrun.add_argument("--items", nargs="+", required=True, help="2-5 Shorts URLs, local mp4 paths, or summaries")
+    p_speedrun.add_argument("--topic", default="Спидран по YouTube Shorts")
+    p_speedrun.add_argument("--out", default="workspace/speedrun_context.json")
+    p_speedrun.add_argument("--script-out", default="workspace/script.txt")
+    def _cmd_speedrun(a: argparse.Namespace) -> None:
+        from .speedrun import build_speedrun_bundle, save_speedrun_bundle
+        bundle = build_speedrun_bundle(a.items, topic=a.topic)
+        save_speedrun_bundle(bundle, Path(a.out), Path(a.script_out) if a.script_out else None)
+        print(f"OK [speedrun]: {bundle['count']} шортсов -> {a.out} | черновик сценария -> {a.script_out}")
+    p_speedrun.set_defaults(func=_cmd_speedrun)
 
     return p
 

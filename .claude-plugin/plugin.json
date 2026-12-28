@@ -1,7 +1,7 @@
 {
   "name": "i11ush-shorts-plugin",
-  "version": "1.3.0",
-  "description": "AI-agent plugin for generating vertical 9:16 60fps Shorts/Reels in the style of @i11ush (Новости, ИИ, Приколы). Includes a built-in tagged catalog of 30 reaction memes + 30 HD situational photos (assets/catalog.json) designed for both vision and text-only agents.",
+  "version": "1.5.0",
+  "description": "Strict gate-based AI-agent plugin (v1.5.0) for vertical 9:16 60fps @i11ush Shorts/Reels: 8 channel formats (incl. multi-Shorts speedrun), tagged catalog (30 memes + 30 photos), Agent Browser fallback, mandatory audit -> render -> verify pipeline.",
   "author": {
     "name": "Generated for @i11ush style workflow"
   },

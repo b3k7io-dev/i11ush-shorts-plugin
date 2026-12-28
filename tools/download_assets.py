@@ -17,7 +17,7 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-UA = {"User-Agent": "Mozilla/5.0 i11ush-shorts-plugin/1.3.0"}
+UA = {"User-Agent": "Mozilla/5.0 i11ush-shorts-plugin/1.5.0"}
 
 
 def _slug(name: str) -> str:

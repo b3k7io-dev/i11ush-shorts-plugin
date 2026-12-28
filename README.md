@@ -45,21 +45,14 @@ python3 -m src.cli render --project workspace/project.json --ass workspace/subti
 - `tools/make_subs.py` — экспорт мультиязычных `.srt` дорожек по пословным таймингам.
 - `assets/memes/INDEX.tsv` и `assets/meme_clips/INDEX.tsv` — структура локальной переиспользуемой библиотеки мемов.
 
-## v1.0.2 — Фолбэк для агентов БЕЗ зрения (`https://www.google.com/ai`)
+## v1.2.0 — Фолбэк для агентов БЕЗ зрения (`https://www.google.com/ai`)
 Если ИИ-агент не поддерживает vision (text-only), он не останавливает работу, а обязательно:
 1. Генерирует фиксированный промпт (`python3 -m src.cli ai-mode-prompt --project workspace/project.json --script workspace/script.txt` (режим по сценарию и таймингам включён по умолчанию)).
 2. Открывает встроенный браузер по ссылке `https://www.google.com/ai` (Google AI Mode) и отправляет этот промпт.
 3. Сохраняет полученный список прямых ссылок (без текста, лицензия не важна, стоковые сайты запрещены) в `workspace/google_ai_urls.txt`.
 4. Импортирует и скачивает фото в проект командой `python3 -m src.cli import-urls --project workspace/project.json --urls-file workspace/google_ai_urls.txt --assets workspace/assets`.
 
-## v1.0.2 — Фикс промпта для `https://www.google.com/ai`
+## v1.2.0 — Фикс промпта для `https://www.google.com/ai`
 - Убраны заглушки `https://...` из шаблона промпта.
 - Для каждого кадра по сценарию и таймингам запрашивается прямая ссылка на скачивание фото (`.jpg`/`.png`/`.webp`) и резервная ссылка на страницу-источник.
 - `import-urls` отбрасывает заглушки/стоки и автоматически извлекает `og:image`/`twitter:image`/`<img>` с HTML-страниц.
-
-## v1.3.0 — Каталог мемов, фото и единый индекс
-- Добавлен встроенный каталог из `30` готовых мемов без водяных знаков (`assets/memes/`, источник `imgflip`) с эмоциями и RU/EN тегами ситуаций (`assets/memes/INDEX.tsv`).
-- Добавлен встроенный каталог из `30` готовых ситуационных фото (`assets/photos/`, источник `wikipedia`, преимущественно `1280px`) с категориями и RU/EN тегами (`assets/photos/INDEX.tsv`).
-- Создан единый JSON-индекс `assets/catalog.json` (`60` элементов: `30` мемов + `30` фото) для быстрого подбора кадров по тегам, особенно для моделей без зрения (`no-vision`).
-- Исправлен рассинхрон версий во всём проекте: `src/__init__.py` (`1.0.0` → `1.3.0`), `tools/download_assets.py` (`1.1.1` → `1.3.0`), `.claude-plugin/plugin.json`, `src/cli.py`, `SKILL.md`, `commands/make-short.md` (`1.2.0` → `1.3.0`).
-- Проверена компиляция всех Python-модулей (`src/*.py`, `tools/*.py`) через `py_compile`, архив собран (`88` файлов, `8.34 МБ`).

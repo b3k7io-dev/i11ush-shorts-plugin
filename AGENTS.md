@@ -46,6 +46,19 @@
 - Исправлен рассинхрон версий во всём проекте: `src/__init__.py` (`1.0.0` → `1.3.0`), `tools/download_assets.py` (`1.1.1` → `1.3.0`), `.claude-plugin/plugin.json`, `src/cli.py`, `SKILL.md`, `commands/make-short.md` (`1.2.0` → `1.3.0`).
 - Проверена компиляция всех Python-модулей (`src/*.py`, `tools/*.py`) через `py_compile`, архив собран (`88` файлов, `8.34 МБ`).
 
+## Новое в v1.5.0
+- **Обязательная папка проекта `Videos/<slug>/`**: закреплено в `SKILL.md` и `commands/make-short.md` — сценарий, `words.json`, `subtitles.ass`, `project.json`, `assets/`, итоговый `final_short.mp4` и `final_short_qa_sheet.png` всегда создаются в отдельной подпапке `Videos/<slug>/`.
+- **Строгий пошаговый пайплайн из 7 гейтов (`GATE 0` → `GATE 6`)** в компактном, однозначном формате без воды — агент не переходит к следующему шагу, пока текущий не прошёл:
+  - `GATE 0`: Vision Check (`vision` vs `text-only`)
+  - `GATE 1`: выбор одной из `8` тем `@i11ush` (включая `Спидран Ютуб Шортс` через `src.cli speedrun`)
+  - `GATE 2`: `align` → `words.json` + `subtitles.ass` (`Impact.ttf`, строчные, авто-масштаб, мягкая тень)
+  - `GATE 3`: `plan` + подбор медиа строго по смыслу фразы (сначала `assets/catalog.json` — `30` мемов + `30` фото с RU/EN тегами; затем `fetch` или Agent Browser `udm=50` / ввод без `.fill()` + парсинг `a[href]` из DOM → `import-urls`)
+  - `GATE 4`: обязательный `audit` **до** рендера
+  - `GATE 5`: `render` (`1080×1920`, `60 fps`, `CRF 16`, 2× суперсэмплинг без тряски)
+  - `GATE 6`: `verify` (`issues == []`) + выдача прямых `file://` ссылок на `.mp4` и `*_qa_sheet.png`
+- Все версии синхронизированы до `1.5.0` (`src/__init__.py`, `.claude-plugin/plugin.json`, `src/cli.py`, `tools/download_assets.py`, `SKILL.md`, `commands/make-short.md`).
+- Проверка `python3 -m py_compile src/*.py tools/*.py` — **OK**.
+
 ## Требования
 - Агент с поддержкой зрения (vision) — обязателен для проверки фото и итогового видео.
 - Python 3 + FFmpeg (для локального рендера) или GitHub Actions (для рендера в CI).

@@ -19,7 +19,7 @@ import mimetypes
 import re
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
-from urllib.parse import urljoin, urlparse
+from urllib.parse import quote, urljoin, urlparse
 
 from .media_fetcher import BLOCKED_STOCK_DOMAINS, USER_AGENT, _is_stock_url
 
@@ -35,6 +35,12 @@ except ImportError:
 
 
 GOOGLE_AI_MODE_URL = "https://www.google.com/ai"
+GOOGLE_AI_SEARCH_URL = "https://www.google.com/search?udm=50&q="
+
+
+def build_google_ai_search_url(prompt_text: str) -> str:
+    """Build a direct Google AI Mode search URL (Method 1 for prompts up to ~1800 chars)."""
+    return f"{GOOGLE_AI_SEARCH_URL}{quote((prompt_text or '').strip(), safe='')}"
 
 _URL_RE = re.compile(r"https?://[^\s<>\")\]'`]+", re.IGNORECASE)
 
