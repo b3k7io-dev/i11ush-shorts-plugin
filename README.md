@@ -45,14 +45,20 @@ python3 -m src.cli render --project workspace/project.json --ass workspace/subti
 - `tools/make_subs.py` — экспорт мультиязычных `.srt` дорожек по пословным таймингам.
 - `assets/memes/INDEX.tsv` и `assets/meme_clips/INDEX.tsv` — структура локальной переиспользуемой библиотеки мемов.
 
-## v1.1.1 — Фолбэк для агентов БЕЗ зрения (`https://www.google.com/ai`)
+## v1.0.2 — Фолбэк для агентов БЕЗ зрения (`https://www.google.com/ai`)
 Если ИИ-агент не поддерживает vision (text-only), он не останавливает работу, а обязательно:
 1. Генерирует фиксированный промпт (`python3 -m src.cli ai-mode-prompt --project workspace/project.json --script workspace/script.txt` (режим по сценарию и таймингам включён по умолчанию)).
 2. Открывает встроенный браузер по ссылке `https://www.google.com/ai` (Google AI Mode) и отправляет этот промпт.
 3. Сохраняет полученный список прямых ссылок (без текста, лицензия не важна, стоковые сайты запрещены) в `workspace/google_ai_urls.txt`.
 4. Импортирует и скачивает фото в проект командой `python3 -m src.cli import-urls --project workspace/project.json --urls-file workspace/google_ai_urls.txt --assets workspace/assets`.
 
-## v1.1.1 — Фикс промпта для `https://www.google.com/ai`
+## v1.0.2 — Фикс промпта для `https://www.google.com/ai`
 - Убраны заглушки `https://...` из шаблона промпта.
 - Для каждого кадра по сценарию и таймингам запрашивается прямая ссылка на скачивание фото (`.jpg`/`.png`/`.webp`) и резервная ссылка на страницу-источник.
 - `import-urls` отбрасывает заглушки/стоки и автоматически извлекает `og:image`/`twitter:image`/`<img>` с HTML-страниц.
+
+## v1.2.0 — 60 fps рендер и плавное движение
+- Переход на `60 fps` (`1080×1920`, `profile=High`) и повышенное качество кодирования `crf=16` (`config/style_i11ush.json`, `src/render.py`).
+- Плавное движение без тряски через 2× суперсэмплинг (`supersample_factor: 2`, `flags=lanczos`) перед `zoompan`.
+- Чередование движений (`motion_mode: "smooth_alternate"`): `zoom_in`, `static`, `zoom_out`, `pan_lr` (UI-карточки остаются статичными).
+- Проверено тестовым рендером FFmpeg (`1080×1920`, `60/1 fps`, `profile=High`).

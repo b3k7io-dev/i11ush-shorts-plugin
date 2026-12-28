@@ -30,7 +30,13 @@
 - Индексы пополнены: `assets/meme_clips/INDEX.tsv` (36 клипов, включая green-screen реакции) и создан `assets/footage/INDEX.tsv` (5 паков без водяных знаков).
 - Исправлен проброс флага `--force-local` из `src/cli.py` в `render_project()` (`src/render.py`).
 - В `.github/workflows/render-short.yml` реализовано: автоопределение `voiceover.*`, запуск `audit → render → verify`, выгрузка MP4 и `*_qa_sheet.png` из папки **Videos/**.
-- Версия синхронизирована до **1.1.1** во всех файлах плагина (plugin.json, .antigravity-plugin/plugin.json, .claude-plugin/plugin.json, SKILL.md, AGENTS.md, README.md, commands/make-short.md).
+- Версия синхронизирована до **1.2.0** во всех файлах плагина (plugin.json, .antigravity-plugin/plugin.json, .claude-plugin/plugin.json, SKILL.md, AGENTS.md, README.md, commands/make-short.md).
+
+## Новое в v1.2.0
+- Переход на `60 fps` (`1080×1920`, `profile=High`) и повышенное качество кодирования `crf=16` (`config/style_i11ush.json`, `src/render.py`).
+- Реализовано плавное движение без тряски через 2× суперсэмплинг (`supersample_factor: 2`, `flags=lanczos`) перед `zoompan`.
+- Добавлено чередование движений (`motion_mode: "smooth_alternate"`): `zoom_in`, `static`, `zoom_out`, `pan_lr` (UI-карточки остаются статичными).
+- Проверено тестовым рендером FFmpeg (`1080×1920`, `60/1 fps`, `profile=High`), версия обновлена до `1.2.0`.
 - Удалена пустая служебная папка `workspace/`.
 
 ## Требования

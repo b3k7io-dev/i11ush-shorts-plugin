@@ -59,55 +59,92 @@ def _escape_filter_path(path: Path) -> str:
     return s.replace("\\", "/").replace(":", "\\:").replace("'", "\\'").replace("=", "\\=")
 
 
+def _pick_motion_kind(shot: Dict, cfg: Dict) -> str:
+    canvas = cfg["canvas"]
+    if canvas.get("disable_zoompan_shake", False) or canvas.get("motion_mode", "smooth_alternate") == "static":
+        return "static"
+    # UI cards and reaction memes stay crisp/static more often
+    if shot.get("kind") in ("prompt_mockup", "screenshot_ui"):
+        return "static"
+    raw_id = str(shot.get("id", "shot_001"))
+    digits = "".join(ch for ch in raw_id if ch.isdigit())
+    idx = (int(digits) - 1) if digits else 0
+    pattern = ("zoom_in", "static", "zoom_out", "pan_lr")
+    return pattern[idx % len(pattern)]
+
+
+def _supersampled_motion_expr(motion: str, frames: int, zoom_end: float) -> Tuple[str, str, str]:
+    fmax = max(1, frames - 1)
+    dz = max(0.01, zoom_end - 1.0)
+    if motion == "zoom_in":
+        z = f"1.0+{dz:.4f}*(on/{fmax})"
+        x = "iw/2-(iw/zoom/2)"
+        y = "ih/2-(ih/zoom/2)"
+    elif motion == "zoom_out":
+        z = f"{zoom_end:.4f}-{dz:.4f}*(on/{fmax})"
+        x = "iw/2-(iw/zoom/2)"
+        y = "ih/2-(ih/zoom/2)"
+    elif motion == "pan_lr":
+        z = f"{zoom_end:.4f}"
+        x = f"(iw-iw/zoom)*(on/{fmax})"
+        y = "ih/2-(ih/zoom/2)"
+    else:
+        z = "1.0"
+        x = "0"
+        y = "0"
+    return z, x, y
+
+
 def _render_shot_clip(shot: Dict, out_clip: Path, cfg: Dict) -> Path:
     canvas = cfg["canvas"]
-    cw, ch, fps = int(canvas["width"]), int(canvas["height"]), int(canvas["fps"])
+    cw, ch, fps = int(canvas["width"]), int(canvas["height"]), int(canvas.get("fps", 60))
+    crf = int(canvas.get("video_crf", 16))
+    ss = max(1, min(3, int(canvas.get("supersample_factor", 2))))
     split_top_h = int(round(ch * float(canvas["split_top_ratio"])))
     split_bot_h = ch - split_top_h
     blur_sigma = int(canvas.get("bottom_blur_sigma", 22))
     bot_bright = float(canvas.get("bottom_brightness", -0.05))
     bot_sat = float(canvas.get("bottom_saturation", 1.12))
-    zoom_end = float(canvas.get("ken_burns_zoom_end", 1.08))
+    zoom_end = float(canvas.get("ken_burns_zoom_end", 1.06))
 
     media_path = Path(shot["media_path"])
     duration = max(0.35, float(shot["duration"]))
     frames = max(2, int(round(duration * fps)))
     vertical = _is_vertical(media_path) or shot.get("layout") == "full_bleed"
-
     is_video = media_path.suffix.lower() in VIDEO_EXTS
-    z_step = (zoom_end - 1.0) / max(1, frames - 1)
+    motion = "static" if is_video else _pick_motion_kind(shot, cfg)
+    z_expr, x_expr, y_expr = _supersampled_motion_expr(motion, frames, zoom_end)
 
     if vertical:
         if is_video:
             vf = (
-                f"scale={cw}:{ch}:force_original_aspect_ratio=increase,"
-                f"crop={cw}:{ch},fps={fps},format=yuv420p"
+                f"scale={cw}:{ch}:force_original_aspect_ratio=increase:flags=lanczos,"
+                f"crop={cw}:{ch},fps={fps},setsar=1,format=yuv420p"
             )
             cmd = [
                 "ffmpeg", "-y", "-stream_loop", "-1", "-i", str(media_path),
                 "-t", f"{duration:.3f}", "-vf", vf,
-                "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+                "-an", "-c:v", "libx264", "-profile:v", "high", "-preset", "veryfast", "-crf", str(crf),
                 str(out_clip),
             ]
         else:
-            if zoom_end <= 1.001 or canvas.get("disable_zoompan_shake", True):
-                # Rock-solid static frame — zero FFmpeg zoompan micro-jitter/shake
+            if motion == "static" or zoom_end <= 1.001:
                 vf = (
-                    f"scale={cw}:{ch}:force_original_aspect_ratio=increase,"
+                    f"scale={cw}:{ch}:force_original_aspect_ratio=increase:flags=lanczos,"
                     f"crop={cw}:{ch},fps={fps},setsar=1,format=yuv420p"
                 )
             else:
+                sw, sh = cw * ss, ch * ss
                 vf = (
-                    f"scale={cw}:{ch}:force_original_aspect_ratio=increase,"
-                    f"crop={cw}:{ch},"
-                    f"zoompan=z='min(zoom+{z_step:.6f},{zoom_end:.3f})':"
-                    f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s={cw}x{ch}:fps={fps},"
+                    f"scale={sw}:{sh}:force_original_aspect_ratio=increase:flags=lanczos,"
+                    f"crop={sw}:{sh},"
+                    f"zoompan=z='{z_expr}':x='{x_expr}':y='{y_expr}':d={frames}:s={cw}x{ch}:fps={fps},"
                     f"setsar=1,format=yuv420p"
                 )
             cmd = [
                 "ffmpeg", "-y", "-loop", "1", "-i", str(media_path),
                 "-t", f"{duration:.3f}", "-vf", vf,
-                "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+                "-c:v", "libx264", "-profile:v", "high", "-preset", "veryfast", "-crf", str(crf),
                 str(out_clip),
             ]
     else:
@@ -115,7 +152,7 @@ def _render_shot_clip(shot: Dict, out_clip: Path, cfg: Dict) -> Path:
         if is_video:
             fc = (
                 f"[0:v]split=2[top_src][bot_src];"
-                f"[top_src]scale={cw}:{split_top_h}:force_original_aspect_ratio=increase,"
+                f"[top_src]scale={cw}:{split_top_h}:force_original_aspect_ratio=increase:flags=lanczos,"
                 f"crop={cw}:{split_top_h},setsar=1,fps={fps}[top];"
                 f"[bot_src]scale={cw}:{split_bot_h}:force_original_aspect_ratio=increase,"
                 f"crop={cw}:{split_bot_h},gblur=sigma={blur_sigma},"
@@ -125,21 +162,21 @@ def _render_shot_clip(shot: Dict, out_clip: Path, cfg: Dict) -> Path:
             cmd = [
                 "ffmpeg", "-y", "-stream_loop", "-1", "-i", str(media_path),
                 "-t", f"{duration:.3f}", "-filter_complex", fc,
-                "-map", "[v]", "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+                "-map", "[v]", "-an", "-c:v", "libx264", "-profile:v", "high", "-preset", "veryfast", "-crf", str(crf),
                 str(out_clip),
             ]
         else:
-            if zoom_end <= 1.001 or canvas.get("disable_zoompan_shake", True):
+            if motion == "static" or zoom_end <= 1.001:
                 top_chain = (
-                    f"[top_src]scale={cw}:{split_top_h}:force_original_aspect_ratio=increase,"
+                    f"[top_src]scale={cw}:{split_top_h}:force_original_aspect_ratio=increase:flags=lanczos,"
                     f"crop={cw}:{split_top_h},setsar=1,fps={fps}[top];"
                 )
             else:
+                sw, sh = cw * ss, split_top_h * ss
                 top_chain = (
-                    f"[top_src]scale={cw}:{split_top_h}:force_original_aspect_ratio=increase,"
-                    f"crop={cw}:{split_top_h},"
-                    f"zoompan=z='min(zoom+{z_step:.6f},{zoom_end:.3f})':"
-                    f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s={cw}x{split_top_h}:fps={fps},"
+                    f"[top_src]scale={sw}:{sh}:force_original_aspect_ratio=increase:flags=lanczos,"
+                    f"crop={sw}:{sh},"
+                    f"zoompan=z='{z_expr}':x='{x_expr}':y='{y_expr}':d={frames}:s={cw}x{split_top_h}:fps={fps},"
                     f"setsar=1[top];"
                 )
             fc = (
@@ -153,7 +190,7 @@ def _render_shot_clip(shot: Dict, out_clip: Path, cfg: Dict) -> Path:
             cmd = [
                 "ffmpeg", "-y", "-loop", "1", "-i", str(media_path),
                 "-t", f"{duration:.3f}", "-filter_complex", fc,
-                "-map", "[v]", "-c:v", "libx264", "-preset", "veryfast", "-crf", "20",
+                "-map", "[v]", "-c:v", "libx264", "-profile:v", "high", "-preset", "veryfast", "-crf", str(crf),
                 str(out_clip),
             ]
 
@@ -292,7 +329,7 @@ def render_project(
 
         cmd += [
             "-vf", ",".join(vfilters),
-            "-c:v", "libx264", "-preset", "medium", "-crf", "20",
+            "-c:v", "libx264", "-profile:v", "high", "-preset", "medium", "-crf", str(int(cfg["canvas"].get("video_crf", 16))),
             "-movflags", "+faststart", "-pix_fmt", "yuv420p",
         ]
         if target_dur is not None:

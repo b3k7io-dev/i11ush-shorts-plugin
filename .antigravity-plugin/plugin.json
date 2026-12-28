@@ -2,7 +2,7 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "i11ush-shorts-plugin",
   "displayName": "i11ush Shorts Plugin",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "AI-агент для генерации вертикальных роликов 9:16 (Shorts/Reels) в стиле @i11ush: опрос категории, поиск фактов, ироничный сценарий, пословные субтитры Impact.ttf, подбор реальных фото/мемов с vision-проверкой и рендер через FFmpeg / GitHub Actions. v1.0.1: text-only фолбэк через встроенный браузер https://www.google.com/ai, команды ai-mode-prompt/import-urls/init --no-vision, фильтрация стоковых фотобанков, интеграция tools из azamat-video-studio.",
   "author": { "name": "Bekzat" },
   "homepage": "https://github.com/b3k7io-dev/i11ush-shorts-plugin",

@@ -1,5 +1,5 @@
 {
-  "profile_name": "i11ush_shorts_v1_0_4",
+  "profile_name": "i11ush_shorts_v1_2_0",
   "reference_channel": "https://www.youtube.com/@i11ush",
   "agent_requirements": {
     "require_vision": true,
@@ -10,14 +10,17 @@
   "canvas": {
     "width": 1080,
     "height": 1920,
-    "fps": 30,
+    "fps": 60,
     "split_top_ratio": 0.55,
     "bottom_blur_sigma": 22,
     "bottom_brightness": -0.05,
     "bottom_saturation": 1.12,
-    "ken_burns_zoom_end": 1.0,
+    "ken_burns_zoom_end": 1.06,
     "background_hex": "#101218",
-    "disable_zoompan_shake": true
+    "disable_zoompan_shake": false,
+    "video_crf": 16,
+    "motion_mode": "smooth_alternate",
+    "supersample_factor": 2
   },
   "subtitles": {
     "mode": "word_by_word",
